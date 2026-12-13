@@ -1,0 +1,231 @@
+{
+  "style": "Perform a single dry studio voice for a naval aviation game. Natural American English, close mic, unhurried confidence, clipped endings. No music, sound effects, radio processing or narration. Pronounce Astra as ASS-truh.",
+  "cast": {
+    "tower": [
+      "Charon",
+      "Seasoned male tower chief. Low register, measured, matter of fact. Drop pitch on the last word."
+    ],
+    "one": [
+      "Orus",
+      "Male lead pilot. Firm and economical, speaking quietly into a helmet mic. No theatrical emphasis."
+    ],
+    "two": [
+      "Fenrir",
+      "Male fellow pilot, quick, dry wit, a faint smile, never showy."
+    ],
+    "control": [
+      "Kore",
+      "Female controller. Crystal clear consonants, level and composed, brisk without rushing."
+    ],
+    "deck": [
+      "Algenib",
+      "Male deck chief, gravelly and direct, project slightly over engine noise."
+    ],
+    "system": [
+      "Aoede",
+      "Female flight computer. Neutral, even, precise, no emotion or added words."
+    ]
+  },
+  "lines": [
+    [
+      "cold",
+      "deck",
+      "Morning, One. Long night out here."
+    ],
+    [
+      "cold_reply",
+      "one",
+      "Yeah, I can see that. How's she looking?"
+    ],
+    [
+      "ready",
+      "deck",
+      "Clean as a whistle. We just pulled the covers."
+    ],
+    [
+      "start",
+      "one",
+      "Tower, One. Engine's coming up."
+    ],
+    [
+      "start_ack",
+      "tower",
+      "Copy, One. We've got you."
+    ],
+    [
+      "check",
+      "one",
+      "Tower, Astra One. Radio check."
+    ],
+    [
+      "read",
+      "tower",
+      "Astra One, Tower. Loud and clear."
+    ],
+    [
+      "wind",
+      "deck",
+      "Wind's picking up out here."
+    ],
+    [
+      "crew",
+      "deck",
+      "One, your crew's clear. She's all yours."
+    ],
+    [
+      "rolling",
+      "one",
+      "Copy. Astra One, rolling."
+    ],
+    [
+      "lift",
+      "one",
+      "Astra One, lifting."
+    ],
+    [
+      "lift_ack",
+      "tower",
+      "One, you're clear of the deck."
+    ],
+    [
+      "up",
+      "two",
+      "Two's airborne. Got you in sight."
+    ],
+    [
+      "welcome",
+      "control",
+      "Astra flight, Gulf Control. Welcome to the night shift."
+    ],
+    [
+      "coast",
+      "one",
+      "Gulf Control, Astra One. Coastline in sight."
+    ],
+    [
+      "ack",
+      "control",
+      "Astra One, Gulf. Copy visual."
+    ],
+    [
+      "rain",
+      "control",
+      "Astra flight, rain's moving across the bay."
+    ],
+    [
+      "rain_reply",
+      "two",
+      "Yeah. Just found the edge of it."
+    ],
+    [
+      "cloud",
+      "one",
+      "One's in the clouds. Lost the shoreline."
+    ],
+    [
+      "break",
+      "two",
+      "There it is. Sun's coming through."
+    ],
+    [
+      "weak",
+      "control",
+      "Astra One, you're breaking up. Say again."
+    ],
+    [
+      "repeat",
+      "one",
+      "Gulf, Astra One. How do you read me now?"
+    ],
+    [
+      "restored",
+      "control",
+      "Much better, One. Five by five."
+    ],
+    [
+      "lights",
+      "two",
+      "See those lights off the coast? That's home."
+    ],
+    [
+      "return",
+      "one",
+      "Gulf, Astra flight. Heading home."
+    ],
+    [
+      "return_ack",
+      "control",
+      "Copy, Astra. Good night."
+    ],
+    [
+      "ship",
+      "two",
+      "Got the ship. Just under the cloud deck."
+    ],
+    [
+      "inbound",
+      "one",
+      "Tower, Astra One, inbound."
+    ],
+    [
+      "inbound_ack",
+      "tower",
+      "Astra One, Tower. We have you in sight."
+    ],
+    [
+      "hover",
+      "deck",
+      "Easy, One. Looking good."
+    ],
+    [
+      "touch",
+      "deck",
+      "And... you're down."
+    ],
+    [
+      "home",
+      "tower",
+      "Astra One, wheels down. Welcome aboard."
+    ],
+    [
+      "stop",
+      "one",
+      "Astra One, shutting down."
+    ],
+    [
+      "end",
+      "deck",
+      "We'll take it from here. Get some sleep."
+    ],
+    [
+      "stall",
+      "system",
+      "Stall."
+    ],
+    [
+      "gear",
+      "system",
+      "Gear up."
+    ],
+    [
+      "engine",
+      "system",
+      "Engine off."
+    ],
+    [
+      "fuel",
+      "system",
+      "Low fuel."
+    ],
+    [
+      "battery",
+      "system",
+      "Battery low."
+    ],
+    [
+      "caution",
+      "system",
+      "Caution."
+    ]
+  ]
+}

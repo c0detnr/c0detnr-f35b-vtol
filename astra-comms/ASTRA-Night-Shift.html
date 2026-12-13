@@ -1,0 +1,106 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:; connect-src https://openrouter.ai; base-uri 'none'; form-action 'none'"><title>ASTRA • Night Shift</title>
+<style>
+*{box-sizing:border-box}body{background:radial-gradient(ellipse at 30% 0,#152d35,#080f14 70%);min-height:100vh;color:#e7f2ef;font:16px system-ui;margin:0}main{max-width:720px;margin:auto;padding:6vh 20px}small,b{color:#75dfbd;font:600 12px monospace;letter-spacing:1.5px}h1{letter-spacing:-2px;font-size:44px;margin:12px 0}p{color:#b8cace;line-height:1.5}audio,progress{display:block;width:100%;accent-color:#73dec2;margin:16px 0}progress{height:6px}button,a{display:inline-block;background:#8fead1;color:#092125;font:bold 15px system-ui;padding:13px 20px;border:0;border-radius:6px;cursor:pointer;text-decoration:none}button:disabled{opacity:.6}section{padding:16px 0;line-height:1.55;display:grid;grid-template-columns:108px 1fr;border-bottom:1px solid #24373d}section.active{background:#16332e;color:#aff6df}b{padding-top:5px}output{font:14px monospace;color:#ffca89}a{margin-left:8px;background:#eef5f4}[hidden]{display:none}
+input{width:100%;color:#fff;background:#071317;border:1px solid #42615e;padding:14px;margin:8px 0 15px;font-size:16px;border-radius:6px}label{display:block;color:#8fead1}button:not(:disabled):hover{background:white}
+</style>
+<main><small>C0DETNR &nbsp; / &nbsp; ASTRA &nbsp; · &nbsp; COMMS 01</small>
+<h1>Night Shift</h1><p>Gece vardiyası · 3 ses · 8 replik<br>Gemini 2.5 Pro TTS · OpenRouter üzerinden 8 ücretli ses isteği</p>
+<label id="keybox">OpenRouter API anahtarı<input type="password" id="key" autocomplete="off" spellcheck="false" placeholder="sk-or-…"></label>
+<button id="make">Demoyu üret</button>
+<p><output id="info">Anahtar yalnızca OpenRouter’a gönderilir. Dosyaya kaydedilmez.</output></p><progress id="bar" value="0" max="8"></progress>
+<button id="play" disabled>Dinle</button><a id="save" hidden download="ASTRA-Night-Shift.wav">WAV indir</a>
+<audio id="player" controls></audio><div id="list"></div></main>
+<script>
+const lines=[
+ ['ASTRA 1','Orus','Tower, Astra One. Radio check.',1.13],
+ ['TOWER','Charon','Astra One, Tower. Loud and clear.',1.45],
+ ['ASTRA 1','Orus','Copy, Tower. Astra One, lifting.',2.25],
+ ['CONTROL','Kore','Astra One, Gulf Control. Welcome to the night shift.',1.3],
+ ['ASTRA 1','Orus','Evening, Gulf. How’s the weather back home?',1.55],
+ ['CONTROL','Kore','Rain just cleared. You should see the lights now.',1.8],
+ ['ASTRA 1','Orus','There she is. Tower, Astra One, inbound.',1.2],
+ ['TOWER','Charon','Astra One, we’ve got you. Welcome home.',.52]]
+const $=id=>document.getElementById(id),R=24000,player=$('player'),spans=[]
+for(const [id,,words] of lines)$('list').insertAdjacentHTML('beforeend','<section><b>'+id+'</b>'+words+'</section>')
+player.ontimeupdate=()=>Array.from($('list').children).forEach((row,i)=>row.classList.toggle('active',!!spans[i]&&player.currentTime>=spans[i][0]&&player.currentTime<spans[i][1]))
+function radio(a){
+ const b=new Float32Array(a.length+6000)
+ let slow=0,fast=0,energy=0
+ for(let i=0;i<a.length;i++){
+  slow+=.059*(a[i]-slow); fast+=.62*(a[i]-slow-fast)
+  b[i+2160]=fast;energy+=fast*fast
+ }
+ if(!(energy>.001))throw Error('Boş ses kaydı')
+ const gain=Math.min(14,.135*Math.sqrt(a.length/energy))
+ let hiss=0
+ for(let i=0;i<b.length;i++){
+  const end=b.length-i,tail=i-a.length-2160
+  hiss+=.58*(Math.random()*2-1-hiss)
+  const level=.004+.10*Math.exp(-i/530)+(tail>=0?.128*Math.exp(-tail/1090):0)
+  const click=.16*Math.sin(i*.38)*Math.exp(-i/95)
+  b[i]=(.71*Math.tanh(b[i]*gain/.71)+level*hiss+click)*Math.min(1,end/320,i/18)
+ }
+ return b
+}
+function wav(chunks,n){
+ const v=new DataView(new ArrayBuffer(44+n*2))
+ function str(i,s){for(const c of s)v.setUint8(i++,c.charCodeAt(0))}
+ str(0,'RIFF');v.setUint32(4,36+n*2,true);str(8,'WAVEfmt ');v.setUint32(16,16,true)
+ v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,R,true);v.setUint32(28,R*2,true)
+ v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,n*2,true)
+ let j=44
+ for(const c of chunks)for(const s of c){v.setInt16(j,Math.round(Math.max(-1,Math.min(1,s))*32767),true);j+=2}
+ return new Blob([v.buffer],{type:'audio/wav'})
+}
+
+const direction={
+ Orus:'You are an American naval pilot talking quietly into a close helmet mic. Low, confident, economical. A trace of fatigue after a long night.',
+ Charon:'You are a veteran American tower controller. Warm low register, composed, crisp consonants. Understate the welcome.',
+ Kore:'You are an American approach controller on the night shift. Brisk and clear with a hint of dry humor. Relaxed, never theatrical.'
+}
+const chunks=[],dry=[]
+let n=0
+async function take(key,voice,text){
+ const input=direction[voice]+' Perform a single natural, clean studio take for a flight simulator. Brief pause after the call sign. Leave a beat between thoughts. No music, static or extra words. Read only the following dialogue verbatim:\n'+text
+ const r=await fetch('https://openrouter.ai/api/v1/audio/speech',{
+ method:'POST',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(100000),
+ headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},
+ body:JSON.stringify({model:'google/gemini-2.5-pro-tts',input,voice,response_format:'pcm'})})
+ if(!r.ok)throw Error(({401:'Anahtarı kontrol et.',402:'OpenRouter kredisi yetersiz.',429:'İstek sınırı doldu.'})[r.status]||'OpenRouter HTTP '+r.status)
+ if(!/^(audio\/|application\/octet-stream)/i.test(r.headers.get('content-type')||''))throw Error('Ses yanıtı alınamadı.')
+ const b=await r.arrayBuffer()
+ if(b.byteLength<12000||b.byteLength%2||b.byteLength>R*18)throw Error('Kayıt süresi veya biçimi beklenenden farklı.')
+ const v=new DataView(b)
+ if(v.getUint32(0)===0x52494646)throw Error('PCM yerine WAV geldi.')
+ return Float32Array.from({length:b.byteLength/2},(_,i)=>v.getInt16(2*i,true)/32768)
+}
+async function main(){
+ const key=$('key').value.trim()
+ if(!key){$('info').textContent='Yeni OpenRouter anahtarını gir.';return}
+ $('key').value='';$('make').disabled=true
+ try{
+ for(const [id,voice,text,gap] of lines.slice(spans.length)){
+  $('info').textContent=(spans.length+1)+' / 8 · '+id+' kaydediliyor…'
+  const a=await take(key,voice,text)
+  const b=radio(a),silence=new Float32Array(Math.round(R*gap))
+  const clean=new Float32Array(b.length);clean.set(a,2160)
+  dry.push(clean,silence)
+  spans.push([n/R,(n+b.length)/R]);chunks.push(b,silence);n+=b.length+silence.length
+  $('bar').value=spans.length
+ }
+ player.src=$('save').href=URL.createObjectURL(wav(chunks,n))
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(wav(dry,n));link.download='ASTRA-Studio.wav';link.textContent='Efektsiz WAV'
+ $('save').after(link)
+ $('save').hidden=false;$('play').disabled=false;$('play').onclick=()=>{player.currentTime=0;player.play()}
+ $('keybox').hidden=$('make').hidden=true
+ $('info').textContent='Hazır · '+(n/R).toFixed(1)+' sn'
+ player.play().catch(()=>{})
+ }catch(e){
+ $('info').textContent=e.message+' Tamamlanan kayıtlar bu sekmede tutuluyor. Anahtarı yeniden girerek devam edebilirsin.'
+ $('make').disabled=false;$('make').textContent='Devam et'
+ }
+}
+$('make').onclick=main
+</script></html>

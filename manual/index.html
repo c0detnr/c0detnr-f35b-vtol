@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VX-35 Uçuş El Kitabı</title>
+<meta name="description" content="F35B VTOL oyunundaki VX-35 uçağının sistemleri, usulleri, sınırlamaları ve performansı.">
+<style>
+/* Hallmark · custom · theme: custom · idea: "oyun uçağının gerçek uçuş el kitabı: çizimler modelden, sayılar fizikten" · vibe: "basılı, resmî, kesin, soğuk" · paper light · Public Sans · accent: acil durum kırmızısı · hero: ölçekli teknik çizimin üstünde başlık · genre: editorial */
+/* Hallmark · pre-emit critique: P5 H4 E4 S5 R4 V4 · weakest: E, çizim numaraları dar ekranda küçülüyor; çizim kendi kutusunda kayıyor */
+/* Hallmark · dismissed 58 · bu bir başvuru kitabı, tanıtım sayfası değil; tablolar ve kontrol listeleri kelime sayısını yükseltir */
+@font-face{font-family:"Public Sans";src:url(public-sans-latin-ext.woff2) format("woff2");font-weight:400 800;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C4}
+@font-face{font-family:"Public Sans";src:url(public-sans-latin.woff2) format("woff2");font-weight:400 800;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}
+:root{
+ --kagit:oklch(98.6% .003 250);--kagit-2:oklch(95% .005 250);--murekkep:oklch(20% .014 262);--murekkep-2:oklch(43% .014 262);
+ --cizgi:oklch(80% .008 255);--kirmizi:oklch(52% .2 27);--sari:oklch(86% .17 92);--ekran:oklch(16% .02 240);
+ --yazi:"Public Sans",Arial,sans-serif;
+ --oluk:4.5rem;--tarama-k:repeating-linear-gradient(-45deg,var(--kirmizi) 0 10px,var(--kagit) 10px 20px);--tarama-s:repeating-linear-gradient(-45deg,var(--murekkep) 0 8px,var(--sari) 8px 16px);
+}
+*{box-sizing:border-box}
+html,body{overflow-x:clip}
+html{scroll-behavior:smooth;scroll-padding-top:1.5rem;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--kagit);color:var(--murekkep);font:400 1rem/1.6 var(--yazi);font-variant-numeric:tabular-nums}
+img,svg{display:block;max-width:100%;height:auto}
+a{color:inherit;text-underline-offset:.2em}
+:focus-visible{outline:3px solid var(--kirmizi);outline-offset:3px}
+p{margin:0 0 1em;max-width:65ch}
+.atla{position:absolute;left:-999rem}.atla:focus{left:1rem;top:1rem;background:var(--kagit);padding:.5rem 1rem;z-index:5}
+
+.cilt{max-width:82rem;margin:0 auto;padding-left:clamp(1.25rem,3vw,2.5rem);display:grid;grid-template-columns:minmax(0,1fr) 9rem;column-gap:clamp(1.5rem,4vw,3.5rem)}
+main{min-width:0;grid-column:1;grid-row:1}
+
+/* Sayfa kenarı ayraçları */
+.ayrac{grid-column:2;grid-row:1;position:sticky;top:0;height:100vh;height:100dvh;display:flex;flex-direction:column;border-left:2px solid var(--murekkep)}
+.ayrac a{flex:1;display:flex;flex-direction:column;justify-content:center;padding:.25rem .5rem .25rem .9rem;border-bottom:2px solid var(--murekkep);text-decoration:none;font-size:.875rem;line-height:1.25;font-weight:600}
+.ayrac a:last-child{border-bottom:0}
+.ayrac b{font-size:1.625rem;line-height:1.1;font-weight:800}
+.ayrac a:hover{background:var(--kagit-2)}
+.ayrac a[aria-current]{background:var(--murekkep);color:var(--kagit)}
+.ayrac .acil{padding-left:1.5rem;background:var(--tarama-k) 0 0/14px 100% no-repeat}
+.ayrac .acil:hover{background-color:var(--kagit-2)}
+.ayrac .acil[aria-current]{background-color:var(--kirmizi)}
+.ayrac a:focus-visible{outline-offset:-5px}
+
+/* Kapak */
+.kapak{min-height:min(100dvh,56rem);padding:clamp(1.5rem,4vh,3rem) 0 2rem;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr auto;position:relative}
+h1{grid-column:1/-1;margin:0;font-size:clamp(2.75rem,7.2vw,6rem);line-height:.98;letter-spacing:-.035em;font-weight:800;overflow-wrap:break-word;min-width:0;text-wrap:balance;position:relative;z-index:1}
+h1 span{display:block}
+.giris{grid-column:1/-1;position:relative;z-index:1;margin-top:1.1rem}
+.giris p{max-width:30ch;font-size:1.125rem;line-height:1.45;margin-bottom:1.25rem}
+.dugme{display:inline-block;padding:.7rem 1.15rem;background:var(--murekkep);color:var(--kagit);text-decoration:none;font-weight:700;border:2px solid var(--murekkep)}
+.dugme:hover{background:var(--kagit);color:var(--murekkep)}
+.dugme:active{transform:translateY(1px)}
+.giris a+a{margin-left:1.1rem;font-weight:600}
+.kapak>img{position:absolute;right:0;bottom:1.25rem;width:min(100%,62rem);z-index:0}
+.kunye{grid-column:2;grid-row:3;margin:0;display:grid;grid-template-columns:auto auto;gap:.1rem 1rem;font-size:.875rem;line-height:1.5;position:relative;z-index:1}
+.kunye dt{color:var(--murekkep-2)}.kunye dd{margin:0;font-weight:600}
+
+/* Bölümler */
+.bolum{padding:clamp(3rem,7vw,5.5rem) 0 1rem;border-top:6px solid var(--murekkep)}
+h2{display:grid;grid-template-columns:var(--oluk) minmax(0,1fr);margin:0 0 2.5rem;font-size:clamp(2.25rem,5vw,3.75rem);line-height:1;letter-spacing:-.03em;font-weight:800;overflow-wrap:break-word}
+h3{display:grid;grid-template-columns:var(--oluk) minmax(0,1fr);align-items:baseline;margin:0 0 .75rem;font-size:1.375rem;line-height:1.25;letter-spacing:-.01em;font-weight:700}
+h3::before{content:attr(data-no);font-size:1rem;letter-spacing:0;font-weight:600}
+.madde{margin:0 0 3.25rem;scroll-margin-top:1.5rem}
+.madde>:not(h3){margin-left:var(--oluk)}
+.madde>.genis{margin-left:0}
+.yan{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.5rem 2.5rem;align-items:start}
+.yan>*{min-width:0}
+.genis-sol{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+
+/* Şekil ve çizim */
+figure{margin:0 0 1.75rem}
+figcaption,caption{font-size:.875rem;line-height:1.4;font-weight:600;text-align:left}
+figcaption{margin-top:.6rem}
+caption{padding-bottom:.5rem}
+.kaydir{overflow-x:auto}
+.cizim{width:100%}
+.cizim path{stroke:var(--murekkep);stroke-width:2.5;fill:none}
+.cizim marker path{fill:var(--murekkep);stroke:none}
+.cizim .ince{stroke-width:1.2}
+.cizim .uc{fill:var(--murekkep)}
+.cizim .no{fill:var(--kagit);stroke:var(--murekkep);stroke-width:3}
+.cizim text{font:700 34px var(--yazi);fill:var(--murekkep);text-anchor:middle}
+.olcu text{font-size:38px;font-weight:600}
+.ikili{display:grid;grid-template-columns:1720fr 1300fr;gap:1rem;min-width:54rem}
+.parca{columns:4;column-gap:2rem;margin:0;padding-left:1.4rem;font-size:.9375rem}
+.parca li::marker{font-weight:700}
+.foto{position:relative}
+.foto img{width:100%}
+.foto b{position:absolute;transform:translate(-50%,-50%);width:1.9rem;height:1.9rem;display:grid;place-items:center;border-radius:50%;background:var(--kagit);color:var(--murekkep);font-size:.9375rem;line-height:1}
+
+/* Tablo */
+table{width:100%;border-collapse:collapse;font-size:.9375rem;line-height:1.4;margin-bottom:1.75rem}
+thead th{border-top:2px solid var(--murekkep);border-bottom:1px solid var(--murekkep);font-weight:700;vertical-align:bottom}
+th,td{text-align:left;padding:.45rem 1rem .45rem 0;vertical-align:top;font-weight:400;border-bottom:1px solid var(--cizgi)}
+tbody th{font-weight:700;white-space:nowrap}
+tbody tr:last-child>*{border-bottom:2px solid var(--murekkep)}
+.n{text-align:right;padding-right:0;padding-left:.75rem;white-space:nowrap}
+kbd{font:700 .875em/1.3 var(--yazi);border:1.5px solid currentColor;border-radius:3px;padding:.02em .38em;white-space:nowrap}
+
+/* Uyarı, dikkat, not */
+.kutu{border:2px solid var(--murekkep);padding:0 1.1rem .15rem;margin-bottom:1.75rem;max-width:44rem}
+.kutu::before{content:"";display:block;height:12px;margin:0 -1.1rem .8rem;background:var(--tarama-s)}
+.kutu strong{display:block;font-size:1.125rem;font-weight:800;line-height:1.3}
+.kutu p{margin-bottom:.8rem}
+.uyari{border-color:var(--kirmizi)}.uyari::before{background:var(--tarama-k)}.uyari strong{color:var(--kirmizi)}
+.not{border-width:1px 0;padding-top:.7rem}.not::before{content:none}
+
+/* Kontrol listesi: işlem ........ karşılık */
+.usul{list-style:none;counter-reset:a;margin:0 0 1.75rem;padding:0;max-width:44rem}
+.usul li{counter-increment:a;display:flex;align-items:baseline;padding:.42rem 0}
+.usul li::before{content:counter(a);flex:0 0 2rem;font-weight:700}
+.usul i{flex:1 1 1.5rem;min-width:1.5rem;margin:0 .5rem;border-bottom:2px dotted var(--murekkep-2)}
+.usul span{flex:0 1 auto}
+.usul b{flex:0 1 auto;max-width:55%;text-align:right;font-weight:700}
+
+/* Kaldırma sistemi sırası */
+.sira{display:grid;gap:0;border-top:2px solid var(--murekkep)}
+.sira>div{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:2.5rem;align-items:center;border-bottom:1px solid var(--cizgi);padding:.75rem 0}
+.sira dl,.ozet{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:.2rem 1rem;font-size:.9375rem}
+.sira h4{margin:0 0 .6rem;font-size:1.25rem;line-height:1.25}
+dt{color:var(--murekkep-2)}dd{margin:0;font-weight:600}
+
+/* Ekran sayfaları */
+.ekranlar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.75rem 1.25rem}
+.ekranlar figure{margin:0}
+.ekranlar img{background:var(--ekran);width:100%}
+.ekranlar figcaption{font-weight:400}
+.ekranlar b{display:block;font-size:1rem}
+
+/* Acil durum bölümü baştan sona taranmış kenarla çevrilir */
+.bolum.acil-bolum{border:0;padding:20px;background:var(--tarama-k);margin:3rem 0}
+.acil-bolum>div{background:var(--kagit);padding:clamp(2rem,5vw,3.5rem) clamp(1rem,3vw,2rem) .5rem}
+.acil-bolum .madde{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);column-gap:2.5rem;grid-template-rows:auto 1fr;border-top:2px solid var(--murekkep);padding-top:1.1rem;margin-bottom:1.75rem}
+.acil-bolum .madde>*{margin-left:0}
+.acil-bolum .madde>h3{display:block}
+.acil-bolum h3{font-size:1.75rem;font-weight:800;line-height:1.15;margin-bottom:.2rem}
+.acil-bolum h3::before{content:none}
+.belirti p{margin-bottom:.4rem}
+.acil-bolum .madde>h3{grid-column:1}
+.acil-bolum .belirti{grid-column:1;font-size:.9375rem}
+.acil-bolum .yap{grid-column:2;grid-row:1/span 2}
+.acil-bolum .tam{display:block}
+
+.grafik{width:100%}
+.grafik path{fill:none;stroke:var(--cizgi);stroke-width:.6}
+.grafik .ana{stroke:var(--murekkep-2);stroke-width:.9}
+.grafik .egri{stroke:var(--murekkep);stroke-width:2.6;stroke-linejoin:round}
+.grafik text{font:400 18px var(--yazi);fill:var(--murekkep);text-anchor:middle}
+.grafik .sol{text-anchor:end}.grafik .sag{text-anchor:start;font-weight:700}.grafik .baslik{text-anchor:start}
+.arka{border-top:6px solid var(--murekkep);padding:1.5rem 0 3rem;font-size:.9375rem}
+
+@media(max-width:60rem){
+ :root{--oluk:3.25rem}
+ html{scroll-padding-top:4.5rem}.madde{scroll-margin-top:4.5rem}
+ .cilt{display:block;padding:0 1.25rem}
+ .ayrac{height:auto;flex-direction:row;overflow-x:auto;margin:0 -1.25rem;background:var(--kagit);border:0;border-bottom:2px solid var(--murekkep);z-index:4}
+ .ayrac a{flex:0 0 auto;flex-direction:row;align-items:center;gap:.45rem;padding:.7rem .9rem;border:0;border-right:1px solid var(--cizgi);white-space:nowrap}
+ .ayrac b{font-size:1.0625rem}
+ .ayrac .acil{padding-left:1.4rem;background-size:10px 100%}
+ .kapak{display:block;min-height:0}
+ .kapak>img{position:static;margin:1.5rem 0}
+ .ekranlar{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .parca{columns:2}
+}
+@media(max-width:44rem){
+ .yan,.acil-bolum .madde,.sira>div{display:block}
+ .madde>:not(h3){margin-left:0}
+ .acil-bolum{margin-left:-1.25rem;margin-right:-1.25rem}
+ .bolum.acil-bolum{margin-left:-1.25rem;margin-right:-1.25rem;padding:12px}
+ .sira dl{margin-bottom:.75rem}
+ .genis .kaydir>.cizim{min-width:40rem}
+ .kaydir table:has(th:nth-child(6)){min-width:34rem}
+ tbody th{white-space:normal}.n{white-space:normal}th,td{padding-right:.6rem}
+ .grafik text{font-size:25px}
+ .foto b{width:1.4rem;height:1.4rem;font-size:.75rem}
+ .giris a+a{margin-left:.9rem}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.dugme:active{transform:none}}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .ayrac,.giris a{display:none}.cilt{display:block;max-width:none;padding:0}body{font-size:10pt}
+ .bolum{break-before:page}figure,table,.kutu,.usul li,.acil-bolum .madde{break-inside:avoid}.kaydir{overflow:visible}.ikili{min-width:0}
+}
+</style>
+</head>
+<body>
+<a class="atla" href="#b1">İçeriğe geç</a>
+<div class="cilt">
+<nav class="ayrac" aria-label="Bölümler">
+ <a href="#b1"><b>1</b>Uçak</a><a href="#b2"><b>2</b>Sistemler</a><a href="#b3"><b>3</b>Kokpit</a><a href="#b4"><b>4</b>Normal usuller</a><a class="acil" href="#b5"><b>5</b>Acil durumlar</a><a href="#b6"><b>6</b>Sınırlamalar</a><a href="#b7"><b>7</b>Performans</a>
+</nav>
+<main>
+<header class="kapak">
+ <h1><span>VX-35</span> Uçuş El Kitabı</h1>
+ <div class="giris">
+  <p>Dikey kalkış, seyir ve güverteye iniş için pilotun başvuru kitabı.</p>
+  <a class="dugme" href="#calistirma">Motoru çalıştır</a><a href="#b5">Acil durumlar</a>
+ </div>
+ <img src="kapak.webp" width="2000" height="1180" alt="VX-35'in önden çapraz teknik çizimi. Fan kapağı açık, lüle aşağı dönük, iniş takımı açık.">
+ <dl class="kunye">
+  <dt>Yayın no</dt><dd>VX35-UEK-1</dd>
+  <dt>Basım</dt><dd>1, 13 Aralık 2026</dd>
+  <dt>Uçak</dt><dd>M.E.T 26-071</dd>
+  <dt>Geçerlilik</dt><dd>F35B VTOL, V3</dd>
+  <dt>Tür</dt><dd>Kurgusal oyun belgesi</dd>
+ </dl>
+</header>
+
+<section class="bolum" id="b1">
+<h2><span>1</span>Uçak</h2>
+<div class="madde">
+ <h3 data-no="1-1">Genel tanım</h3>
+ <div class="yan">
+  <div><p>VX-35 tek kişilik, tek motorlu ve silahsız bir jettir. Kısa güverteden kalkar, dikey havalanır, askıda kalır ve aynı noktaya dikey iner.</p>
+  <p>Dikey uçuşta arka lüle 90° aşağı döner, kokpitin arkasındaki fan da kapağını açıp devreye girer. İleri uçuşta kapak kapanır ve uçağı kanat taşır.</p></div>
+  <div class="kutu uyari"><strong>UYARI</strong><p>Bu kitap bir oyunu anlatır. Uçak kurgusaldır, fiziği sadeleştirilmiştir. Gerçek uçuşta veya eğitimde kullanma.</p></div>
+ </div>
+ <figure class="genis olcu"><div class="kaydir" tabindex="0" role="region" aria-label="Ölçülü görünüşler"><div class="ikili">
+<svg class="cizim" viewBox="0 40 1720 770" role="img" aria-label="Yandan görünüş: uzunluk 15,39 metre, dingil mesafesi 6,13 metre, yükseklik 5,17 metre"><defs><marker id="ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 1.5L10 5L0 8.5z"/></marker></defs><image href="yan.webp" width="1720" height="640"/><path d="M51 770L1589 770" marker-start="url(#ok)" marker-end="url(#ok)"/><path class="ince" d="M51 370V790"/><path class="ince" d="M1589 460V790"/><text x="820.0" y="754">15,39 m uzunluk</text><path d="M434 690L1047 690" marker-start="url(#ok)" marker-end="url(#ok)"/><path class="ince" d="M434 600V710"/><path class="ince" d="M1047 600V710"/><text x="740.5" y="674">6,13 m dingil</text><path d="M1680 90L1680 608" marker-start="url(#ok)" marker-end="url(#ok)"/><path class="ince" d="M1500 90H1700"/><path class="ince" d="M1080 608H1700"/><text transform="translate(1664 349.0) rotate(-90)">5,17 m yükseklik</text></svg>
+<svg class="cizim" viewBox="0 40 1300 770" role="img" aria-label="Önden görünüş: kanat açıklığı 12,08 metre, iz genişliği 2,58 metre"><image href="on.webp" width="1300" height="640"/><path d="M46 770L1254 770" marker-start="url(#ok)" marker-end="url(#ok)"/><path class="ince" d="M46 400V790"/><path class="ince" d="M1254 400V790"/><text x="650.0" y="754">12,08 m kanat açıklığı</text><path d="M521 690L779 690" marker-start="url(#ok)" marker-end="url(#ok)"/><path class="ince" d="M521 600V710"/><path class="ince" d="M779 600V710"/><text x="650.0" y="674">2,58 m iz</text></svg>
+</div></div><figcaption>Şekil 1-1. Ölçüler, iniş takımı açık ve yerde</figcaption></figure>
+ <figure class="genis"><div class="kaydir" tabindex="0" role="region" aria-label="Genel yerleşim çizimi"><svg class="cizim" viewBox="0 -30 1720 1340" role="img" aria-label="Uçağın üstten görünüşü, 12 parça numaralı"><image href="ust.webp" width="1720" height="1300"/><path d="M156 650L156 910"/><circle class="uc" cx="156" cy="650" r="7"/><circle class="no" cx="156" cy="910" r="31"/><text x="156" y="922">1</text><path d="M496 650L366 990"/><circle class="uc" cx="496" cy="650" r="7"/><circle class="no" cx="366" cy="990" r="31"/><text x="366" y="1002">2</text><path d="M836 670L546 1110"/><circle class="uc" cx="836" cy="670" r="7"/><circle class="no" cx="546" cy="1110" r="31"/><text x="546" y="1122">3</text><path d="M596 490L466 310"/><circle class="uc" cx="596" cy="490" r="7"/><circle class="no" cx="466" cy="310" r="31"/><text x="466" y="322">4</text><path d="M916 330L666 160"/><circle class="uc" cx="916" cy="330" r="7"/><circle class="no" cx="666" cy="160" r="31"/><text x="666" y="172">5</text><path d="M1130 250L1306 120"/><circle class="uc" cx="1130" cy="250" r="7"/><circle class="no" cx="1306" cy="120" r="31"/><text x="1306" y="132">6</text><path d="M1096 795L1316 1180"/><circle class="uc" cx="1096" cy="795" r="7"/><circle class="no" cx="1316" cy="1180" r="31"/><text x="1316" y="1192">7</text><path d="M1286 430L1476 190"/><circle class="uc" cx="1286" cy="430" r="7"/><circle class="no" cx="1476" cy="190" r="31"/><text x="1476" y="202">8</text><path d="M1420 430L1626 290"/><circle class="uc" cx="1420" cy="430" r="7"/><circle class="no" cx="1626" cy="290" r="31"/><text x="1626" y="302">9</text><path d="M1436 950L1626 1070"/><circle class="uc" cx="1436" cy="950" r="7"/><circle class="no" cx="1626" cy="1070" r="31"/><text x="1626" y="1082">10</text><path d="M1516 650L1676 810"/><circle class="uc" cx="1516" cy="650" r="7"/><circle class="no" cx="1676" cy="810" r="31"/><text x="1676" y="822">11</text><path d="M1056 50L826 30"/><circle class="uc" cx="1056" cy="50" r="7"/><circle class="no" cx="826" cy="30" r="31"/><text x="826" y="42">12</text></svg></div>
+<figcaption>Şekil 1-2. Genel yerleşim, üstten görünüş</figcaption></figure>
+<ol class="parca"><li>Burun konisi</li><li>Kanopi</li><li>Kaldırma fanı kapağı</li><li>Hava alığı</li><li>Ana kanat</li><li>Flaperon</li><li>Hava freni</li><li>Dikey kuyruk</li><li>İstikamet dümeni</li><li>Yatay kuyruk</li><li>Dönen lüle</li><li>Seyir feneri</li></ol>
+</div>
+<div class="madde">
+ <h3 data-no="1-2">Temel değerler</h3>
+ <div class="kaydir" tabindex="0" role="region" aria-label="Tablo 1-1. Temel değerler"><table class=""><caption>Tablo 1-1. Temel değerler</caption>
+<thead><tr><th scope="col">Özellik</th><th scope="col">Değer</th><th scope="col">Koşul</th></tr></thead>
+<tbody>
+<tr><th scope="row">Uzunluk</th><td>15,39 m</td><td>Lüle düz konumda</td></tr>
+<tr><th scope="row">Kanat açıklığı</th><td>12,08 m</td><td>Seyir fenerleri hariç</td></tr>
+<tr><th scope="row">Yükseklik</th><td>5,17 m</td><td>Yerde</td></tr>
+<tr><th scope="row">Yakıt</th><td>3.600 kg</td><td>Orta depo 720 kg, her kanat 1.440 kg</td></tr>
+<tr><th scope="row">İtki / ağırlık</th><td>1,92 ileri, 2,00 dikey</td><td>Dolu depo, deniz seviyesi, tam güç</td></tr>
+<tr><th scope="row">En yüksek hız</th><td>661 kt</td><td>300 m, tam güç</td></tr>
+<tr><th scope="row">En yüksek hız</th><td>817 kt</td><td>9.000 m, tam güç</td></tr>
+<tr><th scope="row">Pist kalkışı</th><td>52 m, 82 kt</td><td>Dolu depo, rüzgârsız</td></tr>
+<tr><th scope="row">9.000 metreye tırmanış</th><td>71 saniye</td><td>Fren bırakıldığı andan itibaren</td></tr>
+</tbody></table></div>
+</div>
+</section>
+
+<section class="bolum" id="b2">
+<h2><span>2</span>Sistemler</h2>
+<div class="madde">
+ <h3 data-no="2-1">Kaldırma sistemi</h3>
+ <p><kbd>V</kbd> tuşu lüleyi, fan kapağını ve fanı birlikte çalıştırır. Dönüş 6 saniye sürer. Kapak ilk 2,6 saniyede tam açılır. Dönüş yalnızca ana bara enerjiliyken ilerler.</p>
+ <div class="sira">
+  <div><img src="lift-0.webp" width="1376" height="592" loading="lazy" alt="Yan görünüş, lüle düz, fan kapağı kapalı"><div><h4>Seyir</h4><dl><dt>Lüle</dt><dd>0°</dd><dt>Kapak</dt><dd>Kapalı</dd><dt>Fan</dt><dd>Durur</dd><dt>Taşıyan</dt><dd>Kanat</dd></dl></div></div>
+  <div><img src="lift-45.webp" width="1376" height="592" loading="lazy" alt="Yan görünüş, lüle 45 derece, fan kapağı açık"><div><h4>Geçiş, 3. saniye</h4><dl><dt>Lüle</dt><dd>45°</dd><dt>Kapak</dt><dd>Açık</dd><dt>Fan</dt><dd>Motor devrini izler</dd><dt>Taşıyan</dt><dd>Kanat ve itki</dd></dl></div></div>
+  <div><img src="lift-90.webp" width="1376" height="592" loading="lazy" alt="Yan görünüş, lüle 90 derece aşağı, fan kapağı açık"><div><h4>Dikey, 6. saniye</h4><dl><dt>Lüle</dt><dd>90°</dd><dt>Kapak</dt><dd>Açık</dd><dt>Fan</dt><dd>Motor devrini izler</dd><dt>Taşıyan</dt><dd>İtki</dd></dl></div></div>
+ </div>
+ <p style="margin-top:.6rem"><small>Şekil 2-1. Lüle ve kapak sırası</small></p>
+</div>
+<div class="madde">
+ <h3 data-no="2-2">Motor</h3>
+ <div class="yan">
+  <div><p>c0detnr motoru yardımcı güç ünitesiyle (APU) döndürülür. APU 2,5 saniyede, motor onun ardından 4,4 saniyede kararlı devre ulaşır.</p>
+  <p>İtki gaz kolunu gecikmeyle izler. ENG sayfasındaki beyaz çizgi kolun yerini, dolu çubuk o anki itkiyi gösterir. Art yakıcı alevi %86 gücün üstünde belirir.</p>
+  <p>Gaz kolu ileri uçuşta 2,4 saniyede, dikey uçuşta 4,4 saniyede boydan boya gider.</p></div>
+  <div class="kaydir" tabindex="0" role="region" aria-label="Tablo 2-1. Kararlı motor değerleri"><table class="num"><caption>Tablo 2-1. Kararlı motor değerleri</caption>
+<thead><tr><th scope="col">Güç</th><th scope="col" class="n">Devir</th><th scope="col" class="n">EGT</th><th scope="col" class="n">Akış</th></tr></thead>
+<tbody>
+<tr><th scope="row">%0</th><td class="n">%57</td><td class="n">361 °C</td><td class="n">1.166 kg/sa</td></tr>
+<tr><th scope="row">%25</th><td class="n">%68</td><td class="n">457 °C</td><td class="n">3.078 kg/sa</td></tr>
+<tr><th scope="row">%50</th><td class="n">%78</td><td class="n">553 °C</td><td class="n">4.990 kg/sa</td></tr>
+<tr><th scope="row">%75</th><td class="n">%89</td><td class="n">650 °C</td><td class="n">6.901 kg/sa</td></tr>
+<tr><th scope="row">%100</th><td class="n">%100</td><td class="n">746 °C</td><td class="n">8.813 kg/sa</td></tr>
+</tbody></table></div>
+ </div>
+</div>
+<div class="madde">
+ <h3 data-no="2-3">Yakıt</h3>
+ <p>Önce kanat depoları boşalır. Son 720 kg orta depoda kalır. 432 kilogramın (%12) altında LOW FUEL uyarısı yanar. Güvertede dururken alt paneldeki REFILL depoyu doldurur.</p>
+</div>
+<div class="madde">
+ <h3 data-no="2-4">Elektrik</h3>
+ <p>Olağan yük 723 watt. Motor veya APU çalışırken sistem 1.550 watt üretir ve bataryayı doldurur. Yalnız bataryayla süre 18 dakikadır. Batarya, ana bara veya yakıt anahtarını kapatmak motoru durdurur.</p>
+</div>
+<div class="madde">
+ <h3 data-no="2-5">Uçuş kumandaları</h3>
+ <div class="kaydir" tabindex="0" role="region" aria-label="Tablo 2-2. Uçuş yardımcıları"><table class=""><caption>Tablo 2-2. Uçuş yardımcıları</caption>
+<thead><tr><th scope="col">Anahtar</th><th scope="col">Açıkken</th><th scope="col">Kapalıyken</th></tr></thead>
+<tbody>
+<tr><th scope="row">ASSIST</th><td>Çubuk yatış ve yol açısı ister, bırakınca uçak düzelir</td><td>Çubuk doğrudan dönüş hızı ister</td></tr>
+<tr><th scope="row">LEVEL</th><td>Çubuk ortalanınca kanatlar yataya döner</td><td>Uçak yatışını korur</td></tr>
+<tr><th scope="row">DAMP</th><td>Salınımları tam yetkiyle söndürür</td><td>Kumanda yetkisi %56’ya düşer</td></tr>
+<tr><th scope="row">T/O</th><td>Pist kalkışında burnu kendisi kaldırır</td><td>Burnu pilot kaldırır</td></tr>
+<tr><th scope="row">ALT</th><td>O anki irtifayı tutar</td><td>İrtifayı pilot tutar</td></tr>
+<tr><th scope="row">HOVER</th><td>İrtifayı tutar, ileri ve yana kaymayı söndürür</td><td>Gücü ve kaymayı pilot yönetir</td></tr>
+</tbody></table></div>
+</div>
+<div class="madde">
+ <h3 data-no="2-6">İniş takımı, flap ve hava freni</h3>
+ <p>İniş takımı 2,4 saniyede, flap 1,8 saniyede, hava freni 0,8 saniyede açılır. Üçü de sürüklemeyi artırır. Flap, düz uçuşta tutunma hızını 8 kt düşürür. Uçak yerdeyken iniş takımı kilitlidir.</p>
+</div>
+</section>
+
+<section class="bolum" id="b3">
+<h2><span>3</span>Kokpit</h2>
+<div class="madde">
+ <h3 data-no="3-1">Yerleşim</h3>
+ <p><strong>V3 ZM144</strong> · Aşağıdaki görseller önceki kokpiti gösteriyor. V3’te TRIM, ZERO ve TEST ekranların hemen altında. ASSIST, LEVEL, DAMP ve T/O alt panelde. Grafik, ters eksen, arayüz ve HUD ayarları için <kbd>Esc</kbd> tuşunu kullan. Fare modunu <kbd>M</kbd> değiştirir.</p>
+ <figure class="genis"><div class="foto"><img src="kokpit.webp" width="1600" height="900" loading="lazy" alt="Pilot gözünden kokpit, uçak güvertede"><b style="left:50%;top:27%">1</b><b style="left:13%;top:77%">2</b><b style="left:49.8%;top:68%">3</b><b style="left:82%;top:76%">4</b><b style="left:50.4%;top:94%">5</b><b style="left:37.5%;top:94%">6</b><b style="left:62.5%;top:94%">7</b></div>
+ <figcaption>Şekil 3-1. Pilot görüşü</figcaption></figure>
+ <ol class="parca"><li>Baş üstü gösterge (HUD)</li><li>Sol konsol: güç ve uçuş</li><li>Üç dokunmatik ekran</li><li>Sağ konsol: ışık ve seyrüsefer</li><li>Alt panel</li><li>Yedek hız göstergesi</li><li>Yedek G göstergesi</li></ol>
+</div>
+<div class="madde">
+ <h3 data-no="3-2">Sol konsol</h3>
+ <div class="yan">
+ <figure><img src="sol.webp" width="560" height="700" alt="Sol konsol" loading=lazy><figcaption>Şekil 3-2. Güç ve uçuş anahtarları. Görünüm: Shift + 2</figcaption></figure>
+ <div class="kaydir" tabindex="0" role="region" aria-label="Tablo 3-1. Sol konsol"><table class=""><caption>Tablo 3-1. Sol konsol</caption>
+<thead><tr><th scope="col">Anahtar</th><th scope="col">İşlev</th><th scope="col">Tuş</th></tr></thead>
+<tbody>
+<tr><th scope="row">CANOPY</th><td>Kanopi</td><td><kbd>O</kbd></td></tr>
+<tr><th scope="row">BAT</th><td>Batarya</td><td><kbd>B</kbd></td></tr>
+<tr><th scope="row">BUS</th><td>Ana bara</td><td>Yok</td></tr>
+<tr><th scope="row">AVION</th><td>Aviyonik</td><td>Yok</td></tr>
+<tr><th scope="row">FUEL</th><td>Yakıt beslemesi</td><td>Yok</td></tr>
+<tr><th scope="row">APU</th><td>Yardımcı güç</td><td>Yok</td></tr>
+<tr><th scope="row">START</th><td>Motoru çalıştır veya durdur</td><td><kbd>E</kbd></td></tr>
+<tr><th scope="row">QUICK START</th><td>Otomatik çalıştırma</td><td><kbd>K</kbd></td></tr>
+<tr><th scope="row">PARK</th><td>Park freni</td><td><kbd>P</kbd></td></tr>
+<tr><th scope="row">GEAR</th><td>İniş takımı</td><td><kbd>G</kbd></td></tr>
+<tr><th scope="row">FLAPS</th><td>Flap</td><td>Yok</td></tr>
+<tr><th scope="row">SPD BRK</th><td>Hava freni</td><td><kbd>X</kbd></td></tr>
+<tr><th scope="row">VTOL</th><td>Dikey uçuş</td><td><kbd>V</kbd></td></tr>
+<tr><th scope="row">HOVER</th><td>Askı</td><td><kbd>H</kbd></td></tr>
+<tr><th scope="row">ALT</th><td>İrtifa tutma</td><td><kbd>L</kbd></td></tr>
+<tr><th scope="row">IDLE</th><td>Gazı rölantiye al</td><td>Yok</td></tr>
+</tbody></table></div>
+ </div>
+ <p>Alt paneldeki ASSIST, LEVEL, DAMP ve T/O anahtarları Tablo 2-2’dedir.</p>
+</div>
+<div class="madde">
+ <h3 data-no="3-3">Sağ konsol</h3>
+ <div class="yan">
+ <figure><img src="sag.webp" width="560" height="700" alt="Sağ konsol" loading=lazy><figcaption>Şekil 3-3. Işık, ekran ve seyrüsefer. Görünüm: Shift + 4</figcaption></figure>
+ <div class="kaydir" tabindex="0" role="region" aria-label="Tablo 3-2. Sağ konsol"><table class=""><caption>Tablo 3-2. Sağ konsol</caption>
+<thead><tr><th scope="col">Anahtar</th><th scope="col">İşlev</th></tr></thead>
+<tbody>
+<tr><th scope="row">NAV, STROBE</th><td>Seyir ve çakar ışıkları</td></tr>
+<tr><th scope="row">LAND, PANEL</th><td>İniş ve panel ışıkları</td></tr>
+<tr><th scope="row">HUD, MFD</th><td>Baş üstü gösterge ve ekranlar</td></tr>
+<tr><th scope="row">MARK</th><td>Hedef gemi işareti</td></tr>
+<tr><th scope="row">N UP</th><td>Haritada kuzey yukarıda</td></tr>
+<tr><th scope="row">PREV, NEXT</th><td>Önceki ve sonraki gemi, <kbd>N</kbd></td></tr>
+<tr><th scope="row">NEAR</th><td>En yakın gemi</td></tr>
+<tr><th scope="row">RANGE</th><td>Harita ölçeği, 0,5 ile 32 km arası</td></tr>
+<tr><th scope="row">AIR, DEFOG</th><td>Havalandırma ve cam ısıtma</td></tr>
+<tr><th scope="row">AUDIO, VOICE</th><td>Ana ses ve sesli ikazlar</td></tr>
+<tr><th scope="row">TRIM −, TRIM +</th><td>Yunuslama trimi, ±%25</td></tr>
+<tr><th scope="row">ZERO</th><td>Trimi ve çubuğu sıfırla</td></tr>
+<tr><th scope="row">TEST</th><td>Ekran testi</td></tr>
+</tbody></table></div>
+ </div>
+</div>
+<div class="madde">
+ <h3 data-no="3-4">Alt panel</h3>
+ <div class="yan">
+ <figure><img src="alt.webp" width="640" height="260" alt="Alt panel ve iki yanında yedek göstergeler" loading=lazy><figcaption>Şekil 3-4. Alt panel. Görünüm: 8</figcaption></figure>
+ <div class="kaydir" tabindex="0" role="region" aria-label="Tablo 3-3. Alt panel"><table class=""><caption>Tablo 3-3. Alt panel</caption>
+<thead><tr><th scope="col">Düğme</th><th scope="col">İşlev</th></tr></thead>
+<tbody>
+<tr><th scope="row">CAUT</th><td>Etkin ikazı onayla</td></tr>
+<tr><th scope="row">A-BRK</th><td>İnişte otomatik fren</td></tr>
+<tr><th scope="row">WIND</th><td>Rüzgâr ve hamle</td></tr>
+<tr><th scope="row">GFX</th><td>Grafik kalitesi, <kbd>Q</kbd></td></tr>
+<tr><th scope="row">INV Y</th><td>Yunuslama yönünü çevir</td></tr>
+<tr><th scope="row">STICK</th><td>Fareyle uçuş, <kbd>M</kbd></td></tr>
+<tr><th scope="row">REFILL</th><td>Yakıt doldur, kapaklı</td></tr>
+<tr><th scope="row">UI</th><td>Arayüzü gizle, <kbd>F</kbd></td></tr>
+<tr><th scope="row">MAX</th><td>Tam güç, kapaklı</td></tr>
+</tbody></table></div>
+ </div>
+ <p>REFILL ve MAX turuncu emniyet kapağının altındadır. Önce kapağa, sonra düğmeye bas.</p>
+</div>
+<div class="madde">
+ <h3 data-no="3-5">Ekran sayfaları</h3>
+ <p>Üç ekranın her biri on sayfadan herhangi birini açar. RD müzik ve videoyu, WX hava ve gün saatini yönetir.</p>
+ <div class="ekranlar">
+ <figure><img src="mfd-pfd.webp" width="500" height="568" loading="lazy" alt="PFD ekran sayfası"><figcaption><b>PFD</b>Yatış, yunuslama, hız, irtifa, hücum açısı ve yük.</figcaption></figure><figure><img src="mfd-nav.webp" width="500" height="568" loading="lazy" alt="NAV ekran sayfası"><figcaption><b>NAV</b>Beş gemi. Seçilen geminin mesafesi, kerterizi ve varış süresi.</figcaption></figure><figure><img src="mfd-eng.webp" width="500" height="568" loading="lazy" alt="ENG ekran sayfası"><figcaption><b>ENG</b>Devir, güç, EGT, yakıt akışı ve art yakıcı.</figcaption></figure><figure><img src="mfd-fuel.webp" width="500" height="568" loading="lazy" alt="FUEL ekran sayfası"><figcaption><b>FUEL</b>Depo miktarları ve o anki akışla kalan süre.</figcaption></figure><figure><img src="mfd-elc.webp" width="500" height="568" loading="lazy" alt="ELEC ekran sayfası"><figcaption><b>ELEC</b>Besleme kaynağı, şarj, yük ve tüketiciler.</figcaption></figure><figure><img src="mfd-vtol.webp" width="500" height="568" loading="lazy" alt="VTOL ekran sayfası"><figcaption><b>VTOL</b>Lüle açısı, fan, kapak ve güverteden yükseklik.</figcaption></figure><figure><img src="mfd-chk.webp" width="500" height="568" loading="lazy" alt="CHECK ekran sayfası"><figcaption><b>CHECK</b>Çalıştırma listesi. SET yazan satıra dokununca işlem yapılır.</figcaption></figure><figure><img src="mfd-set.webp" width="500" height="568" loading="lazy" alt="SET ekran sayfası"><figcaption><b>SET</b>Fare, görüş açısı, grafik, ses ve parlaklık.</figcaption></figure>
+ </div>
+</div>
+<div class="madde">
+ <h3 data-no="3-6">Klavye ve fare</h3>
+ <div class="yan">
+ <div class="kaydir" tabindex="0" role="region" aria-label="Tablo 3-4. Uçuş"><table class=""><caption>Tablo 3-4. Uçuş</caption>
+<thead><tr><th scope="col">Tuş</th><th scope="col">Uçuş</th></tr></thead>
+<tbody>
+<tr><th scope="row"><kbd>W</kbd> <kbd>S</kbd></th><td>Güç artır, azalt</td></tr>
+<tr><th scope="row"><kbd>A</kbd> <kbd>D</kbd></th><td>Sola, sağa yön ver</td></tr>
+<tr><th scope="row"><kbd>↑</kbd> <kbd>↓</kbd></th><td>Burnu indir, kaldır</td></tr>
+<tr><th scope="row"><kbd>←</kbd> <kbd>→</kbd></th><td>Sola, sağa yat</td></tr>
+<tr><th scope="row"><kbd>M</kbd></th><td>Kokpit tıklaması veya fareyle uçuş</td></tr>
+<tr><th scope="row"><kbd>Boşluk</kbd></th><td>Tekerlek freni</td></tr>
+<tr><th scope="row"><kbd>N</kbd></th><td>Sonraki gemi</td></tr>
+<tr><th scope="row"><kbd>R</kbd></th><td>Güverteden yeniden başla</td></tr>
+<tr><th scope="row"><kbd>Esc</kbd></th><td>Duraklat</td></tr>
+<tr><th scope="row"><kbd>F1</kbd></th><td>Oyun içi yardım</td></tr>
+</tbody></table></div>
+ <div class="kaydir" tabindex="0" role="region" aria-label="Tablo 3-5. V3 görünüm ve efektler"><table class=""><caption>Tablo 3-5. V3 görünüm ve efektler</caption>
+<thead><tr><th scope="col">Tuş</th><th scope="col">Görünüm</th></tr></thead>
+<tbody>
+<tr><th scope="row"><kbd>1</kbd></th><td>Kokpit</td></tr>
+<tr><th scope="row"><kbd>2</kbd> / <kbd>5</kbd></th><td>Takip / serbest dış görünüm</td></tr>
+<tr><th scope="row"><kbd>3</kbd></th><td>Kanat</td></tr>
+<tr><th scope="row"><kbd>4</kbd></th><td>Sinematik</td></tr>
+<tr><th scope="row"><kbd>6</kbd> <kbd>7</kbd> <kbd>8</kbd></th><td>İniş takımı, motor, fan</td></tr>
+<tr><th scope="row"><kbd>Shift + 8</kbd> <kbd>9</kbd> <kbd>0</kbd></th><td>Alt panel, gaz kolu, çubuk</td></tr>
+<tr><th scope="row"><kbd>Shift</kbd> <kbd>3</kbd></th><td>Ekranlara yaklaş</td></tr>
+<tr><th scope="row"><kbd>C</kbd></th><td>İç veya dış görünüm</td></tr>
+<tr><th scope="row">Sağ tuş</th><td>Sürükleyerek bak, çift tıkla ortala</td></tr>
+<tr><th scope="row">Orta tuş</th><td>Göstergeye odaklan veya geri dön</td></tr>
+<tr><th scope="row"><kbd>Tab</kbd></th><td>Basılı tutarak kokpitle etkileşime geç. Bırakınca önceki görünüme dön ve fareyi uçuş halkasının ortasına getir.</td></tr>
+<tr><th scope="row"><kbd>Z</kbd></th><td>Geçici yakınlaştırma</td></tr>
+<tr><th scope="row"><kbd>T</kbd> / <kbd>Y</kbd></th><td>Deneme efekti seç / önizle</td></tr>
+<tr><th scope="row">Tekerlek</th><td>Yakınlaştır</td></tr>
+</tbody></table></div>
+ </div>
+</div>
+</section>
+
+<section class="bolum" id="b4">
+<h2><span>4</span>Normal usuller</h2>
+<div class="madde" id="calistirma">
+ <h3 data-no="4-1">Motor çalıştırma</h3>
+ <div class="yan"><div>
+ <p>Elle çalıştırma. Sırayı bozarsan ekranda START INHIBIT ve eksik olan adım yazar.</p>
+ <ol class="usul">
+<li><span>CANOPY</span><i></i><b>Kapat, 3 sn bekle</b></li>
+<li><span>BAT</span><i></i><b>Aç</b></li>
+<li><span>BUS</span><i></i><b>Aç</b></li>
+<li><span>AVION</span><i></i><b>Aç</b></li>
+<li><span>FUEL</span><i></i><b>Aç</b></li>
+<li><span>APU</span><i></i><b>Aç, %96 devri bekle</b></li>
+<li><span>START</span><i></i><b>Bas</b></li>
+<li><span>RPM</span><i></i><b>%97 üstü, kararlı</b></li>
+<li><span>APU</span><i></i><b>Kapat</b></li>
+</ol>
+ </div><div>
+ <p>Otomatik çalıştırma. Park freni çekilir, bütün sıra 9 saniyede biter.</p>
+ <ol class="usul">
+<li><span><kbd>K</kbd></span><i></i><b>Bas</b></li>
+<li><span>Ekran yazısı</span><i></i><b>ENGINE STABLE</b></li>
+</ol>
+ <div class="kutu not"><strong>NOT</strong><p>Otomatik çalıştırma yalnızca yerde ve motor kapalıyken başlar. Sıra sürerken BAT, BUS, AVION, FUEL, APU, START veya CANOPY düğmesine dokunmak onu iptal eder.</p></div>
+ </div></div>
+</div>
+<div class="madde">
+ <h3 data-no="4-2">Dikey kalkış ve geçiş</h3>
+ <div class="yan genis-sol"><ol class="usul">
+<li><span>VTOL <kbd>V</kbd></span><i></i><b>Aç</b></li>
+<li><span>Lüle</span><i></i><b>90° olana kadar bekle</b></li>
+<li><span>Park freni <kbd>P</kbd></span><i></i><b>Bırak</b></li>
+<li><span>Güç <kbd>W</kbd></span><i></i><b>3 sn, yaklaşık %68</b></li>
+<li><span>HOVER <kbd>H</kbd></span><i></i><b>30 m üstünde aç</b></li>
+<li><span>Çevre</span><i></i><b>Kule ve güverte açık</b></li>
+<li><span>VTOL <kbd>V</kbd></span><i></i><b>Kapat, güç kendiliğinden %100</b></li>
+<li><span>Hız</span><i></i><b>100 kt üstü</b></li>
+<li><span>İniş takımı <kbd>G</kbd></span><i></i><b>Topla</b></li>
+</ol><div>
+ <div class="kutu dikkat"><strong>DİKKAT</strong><p>Dolu depoyla uçak %50 gücün hemen üstünde yerden kesilir, boşa yakınken %45 yeter. Gücü azar azar ver.</p></div>
+ <div class="kutu dikkat"><strong>DİKKAT</strong><p>Geçişi HOVER açıkken başlat. Güç ancak o zaman kendiliğinden %100’e çıkar. HOVER kapalıysa <kbd>V</kbd> tuşundan önce tam güç ver.</p></div>
+ </div></div>
+</div>
+<div class="madde">
+ <h3 data-no="4-3">Pist kalkışı</h3>
+ <ol class="usul">
+<li><span>VTOL</span><i></i><b>Kapalı, lüle 0°</b></li>
+<li><span>ASSIST ve T/O</span><i></i><b>Açık</b></li>
+<li><span>Park freni <kbd>P</kbd></span><i></i><b>Bırak</b></li>
+<li><span>Güç <kbd>W</kbd></span><i></i><b>%100</b></li>
+<li><span>Yön <kbd>A</kbd> <kbd>D</kbd></span><i></i><b>Orta çizgiyi koru</b></li>
+<li><span>62 kt</span><i></i><b>Burun kalkmaya başlar</b></li>
+<li><span>82 kt</span><i></i><b>Uçak havalanır, yaklaşık 52 m</b></li>
+<li><span>İniş takımı <kbd>G</kbd></span><i></i><b>Topla</b></li>
+<li><span>Fareyle uçuş <kbd>M</kbd></span><i></i><b>Aç</b></li>
+</ol>
+</div>
+<div class="madde">
+ <h3 data-no="4-4">Seyir</h3>
+ <p><kbd>N</kbd> ile gemi seç, NAV sayfasında kerterize dön, <kbd>L</kbd> ile irtifayı tut. Menzil için %20 ile %40 arası güç kullan; değerler Tablo 7-2’dedir. Bütün güverteler deniz seviyesinden 17 m (56 ft) yüksektir. Ford’un güvertesi 332 m uzunluğunda ve 75 m genişliğindedir, açılı pistinin iniş rotası 352°’dir. Diğer güverteler 224 m uzunluğunda ve 54 m genişliğindedir. Başlangıç gemisi V7’den önceki sürümlerde Kuzey adını taşır ve diğerleriyle aynı ölçüdedir.</p>
+ <div class="kaydir" tabindex="0" role="region" aria-label="Tablo 4-1. Gemiler"><table class=""><caption>Tablo 4-1. Gemiler</caption>
+<thead><tr><th scope="col">No</th><th scope="col">Gemi</th><th scope="col">Ford’dan mesafe</th><th scope="col">Kerteriz</th></tr></thead>
+<tbody>
+<tr><th scope="row">1</th><td>Ford</td><td>Başlangıç gemisi</td><td>Yok</td></tr>
+<tr><th scope="row">2</th><td>Bora</td><td>2,37 km</td><td>007°</td></tr>
+<tr><th scope="row">3</th><td>Delta</td><td>2,09 km</td><td>310°</td></tr>
+<tr><th scope="row">4</th><td>Ege</td><td>1,98 km</td><td>113°</td></tr>
+<tr><th scope="row">5</th><td>Lodos</td><td>2,37 km</td><td>194°</td></tr>
+</tbody></table></div>
+</div>
+<div class="madde">
+ <h3 data-no="4-5">Dikey iniş</h3>
+ <div class="yan genis-sol"><ol class="usul">
+<li><span>Gemiye mesafe</span><i></i><b>1,5 km</b></li>
+<li><span>İrtifa</span><i></i><b>100 m, 330 ft</b></li>
+<li><span>İniş takımı <kbd>G</kbd></span><i></i><b>Aç</b></li>
+<li><span>VTOL <kbd>V</kbd></span><i></i><b>Aç, lüle 90° olana kadar bekle</b></li>
+<li><span>HOVER <kbd>H</kbd></span><i></i><b>Aç, uçak yavaşlayıp durur</b></li>
+<li><span>Konum</span><i></i><b>Oklarla güverte üstüne getir, HOVER kapalı</b></li>
+<li><span>HOVER <kbd>H</kbd></span><i></i><b>Aç, kaymayı sıfırla</b></li>
+<li><span>Güç <kbd>S</kbd></span><i></i><b>Kısa dokun, %40 civarı</b></li>
+<li><span>Alçalma</span><i></i><b>En çok 4 m/s</b></li>
+<li><span>Temas</span><i></i><b>Güç ve fren otomatik</b></li>
+</ol><div>
+ <div class="kutu uyari"><strong>UYARI</strong><p>%30 güçte alçalma 6,7 m/s’ye çıkar ve uçak temasta parçalanır. Alçalma hızlanırsa <kbd>W</kbd> ile güç ver veya <kbd>H</kbd> ile askıya dön.</p></div>
+ <p>350 kt ile başlayan yavaşlama, askıya kadar 18 saniye ve 1,5 km ister. HOVER açıkken uçak çubuğa uymaz; yer değiştirmek için önce HOVER’ı kapat.</p>
+ </div></div>
+</div>
+<div class="madde">
+ <h3 data-no="4-6">Pist inişi</h3>
+ <div class="yan genis-sol"><ol class="usul">
+<li><span>Yaklaşma</span><i></i><b>Kıçtan, 1,8 km uzakta, 100 m</b></li>
+<li><span>İniş takımı ve FLAPS</span><i></i><b>Aç</b></li>
+<li><span>Hız</span><i></i><b>100 kt</b></li>
+<li><span>Alçalma</span><i></i><b>3 m/s, temasa kadar sabit</b></li>
+<li><span>Hat</span><i></i><b>Orta çizginin solu, kule sağda</b></li>
+<li><span>Temas</span><i></i><b>Güç otomatik kesilir</b></li>
+<li><span>Duruş</span><i></i><b>Otomatik frenle yaklaşık 80 m</b></li>
+</ol><div>
+ <div class="kutu uyari"><strong>UYARI</strong><p>Temastan önce burnu kaldırıp süzülme. Uçak yer etkisinde uzar ve güverteyi aşar. Aşarsan <kbd>W</kbd> ile tam güç ver ve tekrar yaklaş.</p></div>
+ </div></div>
+</div>
+<div class="madde">
+ <h3 data-no="4-7">Motor durdurma</h3>
+ <ol class="usul">
+<li><span>Park freni <kbd>P</kbd></span><i></i><b>Çek</b></li>
+<li><span>START <kbd>E</kbd></span><i></i><b>Bas, motor durur</b></li>
+<li><span>CANOPY <kbd>O</kbd></span><i></i><b>Aç</b></li>
+<li><span>AVION, BUS, BAT</span><i></i><b>Kapat</b></li>
+</ol>
+</div>
+</section>
+
+<section class="bolum acil-bolum" id="b5"><div>
+<h2><span>5</span>Acil durumlar</h2>
+<div class="madde tam"><p>Başlıklar ekranda göreceğin ikaz yazısıdır. Önce uçağı uçur, sonra listeyi uygula. CAUT düğmesi sesi susturur, arızayı gidermez. Uçakta fırlatma koltuğu yoktur.</p></div>
+<div class="madde">
+ <h3>ENGINE OFF</h3>
+ <div class="belirti"><p><strong>Havada motor durdu</strong></p><p>Yakıt varsa motor 7 saniyede yeniden kararlı olur. Yakıt bittiyse çalışmaz: 1.500 metreden yaklaşık 15 km ve 5 dakika süzülürsün. Dikey uçuşta taşıma hemen kaybolur.</p></div>
+ <div class="yap"><ol class="usul">
+<li><span>VTOL</span><i></i><b>Kapalı</b></li>
+<li><span>Burun</span><i></i><b>Hafif aşağı, 110 kt üstü</b></li>
+<li><span>BAT, BUS, AVION, FUEL</span><i></i><b>Açık</b></li>
+<li><span>APU</span><i></i><b>Aç, %96 devri bekle</b></li>
+<li><span>START <kbd>E</kbd></span><i></i><b>Bas</b></li>
+<li><span>RPM %97</span><i></i><b>Güç ver</b></li>
+</ol></div>
+</div>
+<div class="madde">
+ <h3>STALL</h3>
+ <div class="belirti"><p><strong>Tutunma kaybı</strong></p><p>Lüle 46°’nin altındayken ileri hız 60 kt’ın altına inerse veya hücum açısı 17,6°’yi (flapla 19,7°) geçerse yanar.</p></div>
+ <div class="yap"><ol class="usul">
+<li><span>Çubuk <kbd>↑</kbd></span><i></i><b>İleri, burnu indir</b></li>
+<li><span>Güç <kbd>W</kbd></span><i></i><b>%100</b></li>
+<li><span>SPD BRK <kbd>X</kbd></span><i></i><b>Kapalı</b></li>
+<li><span>100 kt üstü</span><i></i><b>Yumuşakça düzelt</b></li>
+</ol></div>
+</div>
+<div class="madde">
+ <h3>LOW FUEL</h3>
+ <div class="belirti"><p><strong>Yakıt %12 altında</strong></p><p>Kalan 432 kg, %30 güçte 7 dakika, askıda 5 dakika, tam güçte 3 dakikadan az yeter.</p></div>
+ <div class="yap"><ol class="usul">
+<li><span>NEAR</span><i></i><b>Bas, en yakın gemiye dön</b></li>
+<li><span>Güç</span><i></i><b>%30</b></li>
+<li><span>İniş takımı, SPD BRK</span><i></i><b>Topla, kapat</b></li>
+<li><span>İniş</span><i></i><b>Pist inişi tercih et</b></li>
+<li><span>Güvertede REFILL</span><i></i><b>Doldur</b></li>
+</ol></div>
+</div>
+<div class="madde">
+ <h3>GEAR UP</h3>
+ <div class="belirti"><p><strong>Takım kapalı, alçalıyorsun</strong></p><p>Yüzeye 18 metreden yakın ve 0,8 m/s’den hızlı alçalırken yanar. Takım 2,4 saniyede açılır.</p></div>
+ <div class="yap"><ol class="usul">
+<li><span>Alçalma</span><i></i><b>Durdur</b></li>
+<li><span>İniş takımı <kbd>G</kbd></span><i></i><b>Aç</b></li>
+<li><span>Temas</span><i></i><b>Takım tam açılmadan yapma</b></li>
+</ol></div>
+</div>
+<div class="madde">
+ <h3>BATTERY LOW</h3>
+ <div class="belirti"><p><strong>Şarj %12 altında</strong></p><p>Motor %94 devrin veya APU %96’nın üstündeyken batarya dolar. Yerde motor kapalı beklemek onu boşaltır.</p></div>
+ <div class="yap"><ol class="usul">
+<li><span>Motor veya APU</span><i></i><b>Çalıştır</b></li>
+<li><span>DEFOG, LAND, STROBE</span><i></i><b>Kapat</b></li>
+<li><span>ELEC sayfası</span><i></i><b>GENERATOR yazısını doğrula</b></li>
+</ol></div>
+</div>
+<div class="madde tam">
+ <div class="kaydir" tabindex="0" role="region" aria-label="Tablo 5-1. Diğer ekran yazıları"><table class=""><caption>Tablo 5-1. Diğer ekran yazıları</caption>
+<thead><tr><th scope="col">Yazı</th><th scope="col">Anlamı</th><th scope="col">Yapılacak</th></tr></thead>
+<tbody>
+<tr><th scope="row">START INHIBIT</th><td>Çalıştırma adımı eksik</td><td>Yazının sonundaki sistemi aç</td></tr>
+<tr><th scope="row">CHECK MAIN BUS AND FUEL</th><td>APU için bara veya yakıt yok</td><td>BUS ve FUEL aç</td></tr>
+<tr><th scope="row">VTOL NOT READY</th><td>Askı için lüle 88°’ye gelmedi</td><td>Dönüşün bitmesini bekle</td></tr>
+<tr><th scope="row">STOP ENGINE FIRST</th><td>Kanopi motor çalışırken açılmaz</td><td>Dur, motoru kapat</td></tr>
+<tr><th scope="row">ENGINE STOP INHIBITED</th><td>Motor havada START ile durmaz</td><td>Önce in</td></tr>
+<tr><th scope="row">GEAR LOCKED ON DECK</th><td>Takım yerde toplanmaz</td><td>Havalan</td></tr>
+<tr><th scope="row">STOP ON DECK FIRST</th><td>Yakıt için uçak hareketsiz olmalı</td><td>Güvertede dur</td></tr>
+<tr><th scope="row">BATTERY EMPTY</th><td>Çalıştırma için enerji yok</td><td><kbd>R</kbd> ile yeniden başla</td></tr>
+</tbody></table></div>
+</div>
+</div></section>
+
+<section class="bolum" id="b6">
+<h2><span>6</span>Sınırlamalar</h2>
+<div class="madde">
+ <h3 data-no="6-1">Temas sınırları</h3>
+ <div class="yan">
+ <div class="kaydir" tabindex="0" role="region" aria-label="Tablo 6-1. Güverteye temas"><table class="num"><caption>Tablo 6-1. Güverteye temas</caption>
+<thead><tr><th scope="col">Değer</th><th scope="col" class="n">En çok</th></tr></thead>
+<tbody>
+<tr><th scope="row">Alçalma hızı</th><td class="n">6,1 m/s</td></tr>
+<tr><th scope="row">Hız</th><td class="n">153 kt</td></tr>
+<tr><th scope="row">Yatış</th><td class="n">17°</td></tr>
+<tr><th scope="row">Yunuslama</th><td class="n">±21°</td></tr>
+<tr><th scope="row">Yana kayma</th><td class="n">12 m/s</td></tr>
+</tbody></table></div>
+ <div class="kutu uyari"><strong>UYARI</strong><p>Sınırlardan birini aşmak uçağı kaybettirir. İniş takımı tam açılmadan temas, denize temas, kuleye, güverte kenarına veya park alanına çarpma da aynı sonucu verir.</p></div>
+ </div>
+</div>
+<div class="madde">
+ <h3 data-no="6-2">Uçuş ve sistem sınırları</h3>
+ <div class="kaydir" tabindex="0" role="region" aria-label="Tablo 6-2. Uçuş ve sistemler"><table class=""><caption>Tablo 6-2. Uçuş ve sistemler</caption>
+<thead><tr><th scope="col">Konu</th><th scope="col">Sınır</th></tr></thead>
+<tbody>
+<tr><th scope="row">Düz uçuşta en düşük hız</th><td>Temiz 83 kt, flapla 75 kt. Dolu depo, deniz seviyesi</td></tr>
+<tr><th scope="row">Askı (HOVER)</th><td>Lüle en az 88°, motor çalışıyor, ana bara enerjili</td></tr>
+<tr><th scope="row">Kanopi</th><td>Yalnız yerde, motor kapalı ve uçak dururken</td></tr>
+<tr><th scope="row">Trim</th><td>±%25</td></tr>
+<tr><th scope="row">EGT</th><td>690 °C üstünde gösterge sarıya döner. Motora zarar vermez</td></tr>
+<tr><th scope="row">İniş takımı ve flap hızı</th><td>Sınır yok. Açıkken sürükleme artar</td></tr>
+<tr><th scope="row">Yapısal G</th><td>Sınır yok</td></tr>
+</tbody></table></div>
+</div>
+</section>
+
+<section class="bolum" id="b7">
+<h2><span>7</span>Performans</h2>
+<div class="madde">
+ <h3 data-no="7-1">Düz uçuş</h3>
+ <p>Değerler oyunun uçuş modelinden ölçüldü. Koşullar: dolu depo ağırlığı, rüzgârsız hava, iniş takımı ve flap toplu, ALT açık.</p>
+ <div class="yan genis-sol"><figure><svg class="grafik" viewBox="0 0 750 540" role="img" aria-label="Güç ayarına göre düz uçuş hızı. Değerler Tablo 7-1 içindedir."><text class="baslik" x="10" y="20">Hız, knot</text><path class="ana" d="M74.0 40V470"/><text x="74.0" y="500">20</text><path class="alt" d="M109.0 40V470"/><path class="alt" d="M144.0 40V470"/><path class="alt" d="M179.0 40V470"/><path class="ana" d="M214.0 40V470"/><text x="214.0" y="500">40</text><path class="alt" d="M249.0 40V470"/><path class="alt" d="M284.0 40V470"/><path class="alt" d="M319.0 40V470"/><path class="ana" d="M354.0 40V470"/><text x="354.0" y="500">60</text><path class="alt" d="M389.0 40V470"/><path class="alt" d="M424.0 40V470"/><path class="alt" d="M459.0 40V470"/><path class="ana" d="M494.0 40V470"/><text x="494.0" y="500">80</text><path class="alt" d="M529.0 40V470"/><path class="alt" d="M564.0 40V470"/><path class="alt" d="M599.0 40V470"/><path class="ana" d="M634.0 40V470"/><text x="634.0" y="500">100</text><path class="ana" d="M74 470.0H634"/><text class="sol" x="62" y="475.0">250</text><path class="alt" d="M74 452.1H634"/><path class="alt" d="M74 434.2H634"/><path class="alt" d="M74 416.2H634"/><path class="ana" d="M74 398.3H634"/><text class="sol" x="62" y="403.3">350</text><path class="alt" d="M74 380.4H634"/><path class="alt" d="M74 362.5H634"/><path class="alt" d="M74 344.6H634"/><path class="ana" d="M74 326.7H634"/><text class="sol" x="62" y="331.7">450</text><path class="alt" d="M74 308.8H634"/><path class="alt" d="M74 290.8H634"/><path class="alt" d="M74 272.9H634"/><path class="ana" d="M74 255.0H634"/><text class="sol" x="62" y="260.0">550</text><path class="alt" d="M74 237.1H634"/><path class="alt" d="M74 219.2H634"/><path class="alt" d="M74 201.2H634"/><path class="ana" d="M74 183.3H634"/><text class="sol" x="62" y="188.3">650</text><path class="alt" d="M74 165.4H634"/><path class="alt" d="M74 147.5H634"/><path class="alt" d="M74 129.6H634"/><path class="ana" d="M74 111.7H634"/><text class="sol" x="62" y="116.7">750</text><path class="alt" d="M74 93.8H634"/><path class="alt" d="M74 75.8H634"/><path class="alt" d="M74 57.9H634"/><path class="ana" d="M74 40.0H634"/><text class="sol" x="62" y="45.0">850</text><path class="egri" d="M74.0 439.9L144.0 391.2L214.0 350.3L284.0 314.5L354.0 282.9L494.0 225.6L634.0 175.4"/><text class="sag" x="644" y="180.4">300 m</text><path class="egri" d="M74.0 426.3L144.0 374.0L214.0 330.2L284.0 292.3L354.0 257.9L494.0 196.9L634.0 143.2"/><text class="sag" x="644" y="148.2">3.000 m</text><path class="egri" d="M74.0 411.2L144.0 353.9L214.0 306.6L284.0 265.0L354.0 228.5L494.0 162.6L634.0 105.2"/><text class="sag" x="644" y="110.2">6.000 m</text><path class="egri" d="M74.0 396.2L144.0 332.4L214.0 281.5L284.0 237.1L354.0 196.9L494.0 126.0L634.0 63.7"/><text class="sag" x="644" y="68.7">9.000 m</text><text x="354" y="532">Güç ayarı, %</text></svg><figcaption>Şekil 7-1. Dört irtifada düz uçuş hızı</figcaption></figure><div><div class="kaydir" tabindex="0" role="region" aria-label="Tablo 7-2. Dolu depoyla menzil"><table class="num"><caption>Tablo 7-2. Dolu depoyla menzil</caption>
+<thead><tr><th scope="col">Güç</th><th scope="col" class="n">300 m</th><th scope="col" class="n">3.000 m</th><th scope="col" class="n">6.000 m</th><th scope="col" class="n">9.000 m</th></tr></thead>
+<tbody>
+<tr><th scope="row">%20</th><td class="n">723 km</td><td class="n">769 km</td><td class="n">821 km</td><td class="n">873 km</td></tr>
+<tr><th scope="row">%40</th><td class="n">658 km</td><td class="n">702 km</td><td class="n">754 km</td><td class="n">810 km</td></tr>
+<tr><th scope="row">%60</th><td class="n">593 km</td><td class="n">633 km</td><td class="n">680 km</td><td class="n">731 km</td></tr>
+<tr><th scope="row">%100</th><td class="n">500 km</td><td class="n">534 km</td><td class="n">574 km</td><td class="n">618 km</td></tr>
+</tbody></table></div><p>Yüksek irtifa hem hızı hem menzili artırır. 9.000 metrede %20 güç, 300 metrede tam gücün 1,7 katı yol aldırır.</p></div></div>
+ <div class="kaydir" tabindex="0" role="region" aria-label="Tablo 7-1. Düz uçuş hızı (knot) ve yakıt"><table class="num"><caption>Tablo 7-1. Düz uçuş hızı (knot) ve yakıt</caption>
+<thead><tr><th scope="col">Güç</th><th scope="col" class="n">300 m</th><th scope="col" class="n">3.000 m</th><th scope="col" class="n">6.000 m</th><th scope="col" class="n">9.000 m</th><th scope="col" class="n">Akış, kg/sa</th><th scope="col" class="n">Havada kalış</th></tr></thead>
+<tbody>
+<tr><th scope="row">%20</th><td class="n">292</td><td class="n">311</td><td class="n">332</td><td class="n">353</td><td class="n">2.696</td><td class="n">80 dk</td></tr>
+<tr><th scope="row">%30</th><td class="n">360</td><td class="n">384</td><td class="n">412</td><td class="n">442</td><td class="n">3.460</td><td class="n">62 dk</td></tr>
+<tr><th scope="row">%40</th><td class="n">417</td><td class="n">445</td><td class="n">478</td><td class="n">513</td><td class="n">4.225</td><td class="n">51 dk</td></tr>
+<tr><th scope="row">%50</th><td class="n">467</td><td class="n">498</td><td class="n">536</td><td class="n">575</td><td class="n">4.990</td><td class="n">43 dk</td></tr>
+<tr><th scope="row">%60</th><td class="n">511</td><td class="n">546</td><td class="n">587</td><td class="n">631</td><td class="n">5.754</td><td class="n">38 dk</td></tr>
+<tr><th scope="row">%80</th><td class="n">591</td><td class="n">631</td><td class="n">679</td><td class="n">730</td><td class="n">7.284</td><td class="n">30 dk</td></tr>
+<tr><th scope="row">%100</th><td class="n">661</td><td class="n">706</td><td class="n">759</td><td class="n">817</td><td class="n">8.813</td><td class="n">25 dk</td></tr>
+</tbody></table></div>
+</div>
+<div class="madde">
+ <h3 data-no="7-2">Tırmanış</h3>
+ <div class="kaydir" tabindex="0" role="region" aria-label="Tablo 7-3. Fren bırakmadan itibaren, tam güç"><table class="num"><caption>Tablo 7-3. Fren bırakmadan itibaren, tam güç</caption>
+<thead><tr><th scope="col">İrtifa</th><th scope="col" class="n">Süre</th><th scope="col" class="n">Yakıt</th><th scope="col" class="n">Hız</th></tr></thead>
+<tbody>
+<tr><th scope="row">1.500 m</th><td class="n">23 sn</td><td class="n">55 kg</td><td class="n">439 kt</td></tr>
+<tr><th scope="row">3.000 m</th><td class="n">33 sn</td><td class="n">81 kg</td><td class="n">505 kt</td></tr>
+<tr><th scope="row">6.000 m</th><td class="n">53 sn</td><td class="n">128 kg</td><td class="n">552 kt</td></tr>
+<tr><th scope="row">9.000 m</th><td class="n">71 sn</td><td class="n">172 kg</td><td class="n">567 kt</td></tr>
+</tbody></table></div>
+</div>
+<div class="madde">
+ <h3 data-no="7-3">Dikey uçuş ve fren</h3>
+ <div class="yan">
+ <div class="kaydir" tabindex="0" role="region" aria-label="Tablo 7-4. Dolu depo, lüle 90°"><table class="num"><caption>Tablo 7-4. Dolu depo, lüle 90°</caption>
+<thead><tr><th scope="col">Güç</th><th scope="col" class="n">Dikey hız</th></tr></thead>
+<tbody>
+<tr><th scope="row">%45</th><td class="n">1,7 m/s alçalma</td></tr>
+<tr><th scope="row">%40</th><td class="n">3,4 m/s alçalma</td></tr>
+<tr><th scope="row">%35</th><td class="n">5,1 m/s alçalma</td></tr>
+<tr><th scope="row">%30</th><td class="n">6,7 m/s alçalma, sınır dışı</td></tr>
+</tbody></table></div>
+ <div class="kaydir" tabindex="0" role="region" aria-label="Tablo 7-5. Güvertede tam fren"><table class="num"><caption>Tablo 7-5. Güvertede tam fren</caption>
+<thead><tr><th scope="col">Fren başında hız</th><th scope="col" class="n">Duruş mesafesi</th><th scope="col" class="n">Süre</th></tr></thead>
+<tbody>
+<tr><th scope="row">80 kt</th><td class="n">49 m</td><td class="n">2,4 sn</td></tr>
+<tr><th scope="row">100 kt</th><td class="n">76 m</td><td class="n">3,0 sn</td></tr>
+<tr><th scope="row">120 kt</th><td class="n">109 m</td><td class="n">3,6 sn</td></tr>
+</tbody></table></div>
+ </div>
+</div>
+</section>
+<footer class="arka"><p>Çizimler oyundaki 3D modelden, sayılar oyunun fizik kodundan üretildi. Kitap hiçbir uçak üreticisi veya silahlı kuvvetle bağlantılı değildir, onların onayını taşımaz. Yazı tipi Public Sans, SIL Open Font License.</p></footer>
+</main>
+</div>
+<script>
+// Okunan bölümün ayracını işaretler.
+const ayraclar=new Map([...document.querySelectorAll('.ayrac a')].map(a=>[a.hash.slice(1),a]));
+const gozcu=new IntersectionObserver(es=>es.forEach(e=>{
+ const a=ayraclar.get(e.target.id);
+ if(e.isIntersecting){a.setAttribute('aria-current','true');a.parentNode.scrollTo({left:a.offsetLeft-20})}
+ else a.removeAttribute('aria-current')
+}),{rootMargin:'-45% 0px -54% 0px'});
+ayraclar.forEach((_,id)=>gozcu.observe(document.getElementById(id)));
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ASTRA • COMMS</title>
+<style>body{color:#d7e5e6;background:#091216;font:16px system-ui;max-width:660px;margin:8vh auto;padding:20px}h1{letter-spacing:4px}small,output{color:#8adacb}button,input{font:inherit;color:inherit;border:1px solid #486268;background:#14272f;padding:12px;border-radius:5px;margin:4px 0}input{width:7em}button{cursor:pointer}button:hover{background:#20424a}section{padding:1em 0;border-top:1px solid #33484e}output{display:block;margin:1em 0}</style>
+<small>c0detnr &nbsp; / &nbsp; FLIGHT SYSTEMS</small><h1>ASTRA COMMS</h1>
+<section><button id="check">Telsiz kontrolü ▶</button> <button id="sequence">Tüm replikler ▶</button> <button id="stop">Durdur</button></section>
+<section id="dynamic"><input aria-label="Enlem" id="lat" value="38.425"> <input aria-label="Boylam" id="lon" value="27.140"> <button id="coord">Koordinatı oku</button><br>
+<input aria-label="Sayı" id="num" value="007"> <button id="number">Sayıyı oku</button></section>
+<output id="status">Hazır</output>
+<script>
+/*DATA*/
+/*RADIO*/
+let radio
+const el=id=>document.getElementById(id)
+el('dynamic').hidden=!bank.coordIntro
+function play(fn){return async()=>{
+ try{
+  radio??=new AstraRadio(new AudioContext(),bank)
+  await radio.ctx.resume()
+  const timing=await fn(radio)
+  el('status').textContent='Kuyruk süresi '+Math.ceil(timing.end-radio.ctx.currentTime)+' sn'
+ }catch(e){el('status').textContent=e.message}
+}}
+el('check').onclick=play(r=>{r.say('check');return r.say('read')})
+el('sequence').onclick=play(r=>Promise.all(ids.map(id=>r.say(id))).then(a=>a.at(-1)))
+el('coord').onclick=play(r=>r.coordinates(parseFloat(el('lat').value),parseFloat(el('lon').value)))
+el('number').onclick=play(r=>r.number(el('num').value))
+el('stop').onclick=()=>{radio?.ctx.close();radio=null;el('status').textContent='Durduruldu'}
+</script></html>

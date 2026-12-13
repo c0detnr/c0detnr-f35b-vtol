@@ -1,0 +1,21 @@
+__pycache__/
+*.zip
+*.tar.gz
+
+# Telifli müzik klipleri ve büyük videolar; kendi MP4'lerini radio/ içine koy
+/radio/
+/radio2
+/shorts/
+
+# Yerel yedekler
+/backups/
+
+# Kişisel ajan ayarları
+/.agents/
+/.aws/
+/.codex/
+/.c0detnr/
+/.claude/
+/AGENTS.md
+/CLAUDE.md
+/opus.sh

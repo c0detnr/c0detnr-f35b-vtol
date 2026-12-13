@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASTRA — VX-35 | Güverte uçuşu</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#122332;color:white;overflow:hidden;font:16px system-ui;user-select:none}canvas{position:absolute;inset:0;width:100%;height:100%}#ui{touch-action:none}#error{position:fixed;left:15%;top:35%;background:#142333;padding:30px;z-index:3}
+</style></head><body><canvas id="world"></canvas><canvas id="ui"></canvas><div id="error" hidden></div>
+<script>window.onerror=(msg,src,line)=>{let e=document.querySelector('#error');e.hidden=false;e.textContent='ASTRA • WebGL 2 destekli bir tarayıcıda donanım hızlandırmayı kontrol et. '+msg+' ('+line+')'}</script>
+<script src="vendor/three.min.js"></script>
+<script src="scene.js"></script>
+<script src="sim.js"></script>
+<script src="panel.js"></script>
+<script src="airframe.js"></script>
+<script src="cockpit.js"></script>
+<script src="game.js"></script>
+</body></html>

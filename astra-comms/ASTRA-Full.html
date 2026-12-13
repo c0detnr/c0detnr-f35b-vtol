@@ -1,0 +1,570 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:; connect-src https://openrouter.ai; base-uri 'none'; form-action 'none'"><title>ASTRA • Night Shift</title>
+<style>
+*{box-sizing:border-box}body{background:radial-gradient(ellipse at 30% 0,#152d35,#080f14 70%);min-height:100vh;color:#e7f2ef;font:16px system-ui;margin:0}main{max-width:720px;margin:auto;padding:6vh 20px}small,b{color:#75dfbd;font:600 12px monospace;letter-spacing:1.5px}h1{letter-spacing:-2px;font-size:44px;margin:12px 0}p{color:#b8cace;line-height:1.5}audio,progress{display:block;width:100%;accent-color:#73dec2;margin:16px 0}progress{height:6px}button,a{display:inline-block;background:#8fead1;color:#092125;font:bold 15px system-ui;padding:13px 20px;border:0;border-radius:6px;cursor:pointer;text-decoration:none}button:disabled{opacity:.6}section{padding:16px 0;line-height:1.55;display:grid;grid-template-columns:108px 1fr;border-bottom:1px solid #24373d}section.active{background:#16332e;color:#aff6df}b{padding-top:5px}output{font:14px monospace;color:#ffca89}a{margin-left:8px;background:#eef5f4}[hidden]{display:none}
+input{width:100%;color:#fff;background:#071317;border:1px solid #42615e;padding:14px;margin:8px 0 15px;font-size:16px;border-radius:6px}label{display:block;color:#8fead1}button:not(:disabled):hover{background:white}
+</style>
+<main><small>C0DETNR &nbsp; / &nbsp; ASTRA &nbsp; · &nbsp; COMMS 01</small>
+<h1>Night Shift</h1><p>6 ses · 40 replik · 17 sayı ve koordinat parçası<br>Gemini 2.5 Pro TTS · OpenRouter üzerinden en fazla 57 ücretli ses isteği</p>
+<label id="keybox">OpenRouter API anahtarı<input type="password" id="key" autocomplete="off" spellcheck="false" placeholder="sk-or-…"></label>
+<button id="make">Tüm sesleri üret</button>
+<p><output id="info">Anahtar yalnızca OpenRouter’a gönderilir. Dosyaya kaydedilmez.</output></p><progress id="bar" value="0" max="57"></progress>
+<button id="play" disabled>Dinle</button><a id="save" hidden download="ASTRA-Night-Shift.wav">Dinleme WAV</a>
+<p><a id="zip" hidden download="ASTRA-Voices.zip">Ses paketini indir</a></p><audio id="player" controls></audio><div id="list"></div></main>
+<script>
+const lines=[
+ [
+  "DECK",
+  "Algenib",
+  "Morning, One. Long night out here.",
+  1.1,
+  "cold"
+ ],
+ [
+  "ONE",
+  "Orus",
+  "Yeah, I can see that. How's she looking?",
+  1.2,
+  "cold_reply"
+ ],
+ [
+  "DECK",
+  "Algenib",
+  "Clean as a whistle. We just pulled the covers.",
+  1.3,
+  "ready"
+ ],
+ [
+  "ONE",
+  "Orus",
+  "Tower, One. Engine's coming up.",
+  1.4,
+  "start"
+ ],
+ [
+  "TOWER",
+  "Charon",
+  "Copy, One. We've got you.",
+  1.5,
+  "start_ack"
+ ],
+ [
+  "ONE",
+  "Orus",
+  "Tower, Astra One. Radio check.",
+  1.6,
+  "check"
+ ],
+ [
+  "TOWER",
+  "Charon",
+  "Astra One, Tower. Loud and clear.",
+  1.7,
+  "read"
+ ],
+ [
+  "DECK",
+  "Algenib",
+  "Wind's picking up out here.",
+  1.8,
+  "wind"
+ ],
+ [
+  "DECK",
+  "Algenib",
+  "One, your crew's clear. She's all yours.",
+  1.1,
+  "crew"
+ ],
+ [
+  "ONE",
+  "Orus",
+  "Copy. Astra One, rolling.",
+  1.2,
+  "rolling"
+ ],
+ [
+  "ONE",
+  "Orus",
+  "Astra One, lifting.",
+  1.3,
+  "lift"
+ ],
+ [
+  "TOWER",
+  "Charon",
+  "One, you're clear of the deck.",
+  1.4,
+  "lift_ack"
+ ],
+ [
+  "TWO",
+  "Fenrir",
+  "Two's airborne. Got you in sight.",
+  1.5,
+  "up"
+ ],
+ [
+  "CONTROL",
+  "Kore",
+  "Astra flight, Gulf Control. Welcome to the night shift.",
+  1.6,
+  "welcome"
+ ],
+ [
+  "ONE",
+  "Orus",
+  "Gulf Control, Astra One. Coastline in sight.",
+  1.7,
+  "coast"
+ ],
+ [
+  "CONTROL",
+  "Kore",
+  "Astra One, Gulf. Copy visual.",
+  1.8,
+  "ack"
+ ],
+ [
+  "CONTROL",
+  "Kore",
+  "Astra flight, rain's moving across the bay.",
+  1.1,
+  "rain"
+ ],
+ [
+  "TWO",
+  "Fenrir",
+  "Yeah. Just found the edge of it.",
+  1.2,
+  "rain_reply"
+ ],
+ [
+  "ONE",
+  "Orus",
+  "One's in the clouds. Lost the shoreline.",
+  1.3,
+  "cloud"
+ ],
+ [
+  "TWO",
+  "Fenrir",
+  "There it is. Sun's coming through.",
+  1.4,
+  "break"
+ ],
+ [
+  "CONTROL",
+  "Kore",
+  "Astra One, you're breaking up. Say again.",
+  1.5,
+  "weak"
+ ],
+ [
+  "ONE",
+  "Orus",
+  "Gulf, Astra One. How do you read me now?",
+  1.6,
+  "repeat"
+ ],
+ [
+  "CONTROL",
+  "Kore",
+  "Much better, One. Five by five.",
+  1.7,
+  "restored"
+ ],
+ [
+  "TWO",
+  "Fenrir",
+  "See those lights off the coast? That's home.",
+  1.8,
+  "lights"
+ ],
+ [
+  "ONE",
+  "Orus",
+  "Gulf, Astra flight. Heading home.",
+  1.1,
+  "return"
+ ],
+ [
+  "CONTROL",
+  "Kore",
+  "Copy, Astra. Good night.",
+  1.2,
+  "return_ack"
+ ],
+ [
+  "TWO",
+  "Fenrir",
+  "Got the ship. Just under the cloud deck.",
+  1.3,
+  "ship"
+ ],
+ [
+  "ONE",
+  "Orus",
+  "Tower, Astra One, inbound.",
+  1.4,
+  "inbound"
+ ],
+ [
+  "TOWER",
+  "Charon",
+  "Astra One, Tower. We have you in sight.",
+  1.5,
+  "inbound_ack"
+ ],
+ [
+  "DECK",
+  "Algenib",
+  "Easy, One. Looking good.",
+  1.6,
+  "hover"
+ ],
+ [
+  "DECK",
+  "Algenib",
+  "And... you're down.",
+  1.7,
+  "touch"
+ ],
+ [
+  "TOWER",
+  "Charon",
+  "Astra One, wheels down. Welcome aboard.",
+  1.8,
+  "home"
+ ],
+ [
+  "ONE",
+  "Orus",
+  "Astra One, shutting down.",
+  1.1,
+  "stop"
+ ],
+ [
+  "DECK",
+  "Algenib",
+  "We'll take it from here. Get some sleep.",
+  1.2,
+  "end"
+ ],
+ [
+  "SYSTEM",
+  "Aoede",
+  "Stall.",
+  1.3,
+  "stall"
+ ],
+ [
+  "SYSTEM",
+  "Aoede",
+  "Gear up.",
+  1.4,
+  "gear"
+ ],
+ [
+  "SYSTEM",
+  "Aoede",
+  "Engine off.",
+  1.5,
+  "engine"
+ ],
+ [
+  "SYSTEM",
+  "Aoede",
+  "Low fuel.",
+  1.6,
+  "fuel"
+ ],
+ [
+  "SYSTEM",
+  "Aoede",
+  "Battery low.",
+  1.7,
+  "battery"
+ ],
+ [
+  "SYSTEM",
+  "Aoede",
+  "Caution.",
+  1.8,
+  "caution"
+ ],
+ [
+  "PART",
+  "Kore",
+  "zero",
+  0.55,
+  "d0"
+ ],
+ [
+  "PART",
+  "Kore",
+  "one",
+  0.55,
+  "d1"
+ ],
+ [
+  "PART",
+  "Kore",
+  "two",
+  0.55,
+  "d2"
+ ],
+ [
+  "PART",
+  "Kore",
+  "three",
+  0.55,
+  "d3"
+ ],
+ [
+  "PART",
+  "Kore",
+  "four",
+  0.55,
+  "d4"
+ ],
+ [
+  "PART",
+  "Kore",
+  "five",
+  0.55,
+  "d5"
+ ],
+ [
+  "PART",
+  "Kore",
+  "six",
+  0.55,
+  "d6"
+ ],
+ [
+  "PART",
+  "Kore",
+  "seven",
+  0.55,
+  "d7"
+ ],
+ [
+  "PART",
+  "Kore",
+  "eight",
+  0.55,
+  "d8"
+ ],
+ [
+  "PART",
+  "Kore",
+  "nine",
+  0.55,
+  "d9"
+ ],
+ [
+  "PART",
+  "Kore",
+  "point",
+  0.55,
+  "point"
+ ],
+ [
+  "PART",
+  "Kore",
+  "north",
+  0.55,
+  "north"
+ ],
+ [
+  "PART",
+  "Kore",
+  "south",
+  0.55,
+  "south"
+ ],
+ [
+  "PART",
+  "Kore",
+  "east",
+  0.55,
+  "east"
+ ],
+ [
+  "PART",
+  "Kore",
+  "west",
+  0.55,
+  "west"
+ ],
+ [
+  "PART",
+  "Kore",
+  "Astra One, copy coordinates.",
+  0.55,
+  "coordIntro"
+ ],
+ [
+  "PART",
+  "Kore",
+  "Astra One, reference number...",
+  0.55,
+  "numIntro"
+ ]
+]
+const $=id=>document.getElementById(id),R=24000,player=$('player'),spans=[]
+for(const [id,,words] of lines)$('list').insertAdjacentHTML('beforeend','<section><b>'+id+'</b>'+words+'</section>')
+player.ontimeupdate=()=>Array.from($('list').children).forEach((row,i)=>row.classList.toggle('active',!!spans[i]&&player.currentTime>=spans[i][0]&&player.currentTime<spans[i][1]))
+function radio(a,part=false){
+ const b=new Float32Array(a.length+6000)
+ let slow=0,fast=0,energy=0
+ for(let i=0;i<a.length;i++){
+  slow+=.059*(a[i]-slow); fast+=.62*(a[i]-slow-fast)
+  b[i+2160]=fast;energy+=fast*fast
+ }
+ if(!(energy>.001))throw Error('Boş ses kaydı')
+ const gain=Math.min(14,.135*Math.sqrt(a.length/energy))
+ let hiss=0
+ for(let i=0;i<b.length;i++){
+  const end=b.length-i,tail=i-a.length-2160
+  hiss+=.58*(Math.random()*2-1-hiss)
+  const level=part?0:.004+.10*Math.exp(-i/530)+(tail>=0?.128*Math.exp(-tail/1090):0)
+  const click=part?0:.16*Math.sin(i*.38)*Math.exp(-i/95)
+  b[i]=(.71*Math.tanh(b[i]*gain/.71)+level*hiss+click)*Math.min(1,end/320,i/18)
+ }
+ return part?b.slice(2160,2160+a.length):b
+}
+function wav(chunks,n){
+ const v=new DataView(new ArrayBuffer(44+n*2))
+ function str(i,s){for(const c of s)v.setUint8(i++,c.charCodeAt(0))}
+ str(0,'RIFF');v.setUint32(4,36+n*2,true);str(8,'WAVEfmt ');v.setUint32(16,16,true)
+ v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,R,true);v.setUint32(28,R*2,true)
+ v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,n*2,true)
+ let j=44
+ for(const c of chunks)for(const s of c){v.setInt16(j,Math.round(Math.max(-1,Math.min(1,s))*32767),true);j+=2}
+ return new Blob([v.buffer],{type:'audio/wav'})
+}
+
+const direction={
+ Fenrir:'American wingman. Crisp, understated and conversational with dry humor.',
+ Algenib:'American deck chief. Weathered low voice, clear and direct, slightly projecting.',
+ Aoede:'Neutral female American cockpit annunciator. Even and precise. No added words.',
+ Orus:'You are an American naval pilot talking quietly into a close helmet mic. Low, confident, economical. A trace of fatigue after a long night.',
+ Charon:'You are a veteran American tower controller. Warm low register, composed, crisp consonants. Understate the welcome.',
+ Kore:'You are an American approach controller on the night shift. Brisk and clear with a hint of dry humor. Relaxed, never theatrical.'
+}
+const chunks=[],dry=[]
+let n=0
+async function take(key,voice,text,role){
+ const input=direction[voice]+(role==='PART'?' A single fragment from a numeric readback. Level pitch. Read only this fragment once. No extra words.\n':role==='SYSTEM'?' Speak this short alert once, verbatim.\n':' Perform a single natural, clean studio take for a flight simulator. Brief pause after the call sign. Leave a beat between thoughts. No music, static or extra words. Read only the following dialogue verbatim:\n')+text
+ const r=await fetch('https://openrouter.ai/api/v1/audio/speech',{
+ method:'POST',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(100000),
+ headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},
+ body:JSON.stringify({model:'google/gemini-2.5-pro-tts',input,voice,response_format:'pcm'})})
+ if(!r.ok)throw Error(({401:'Anahtarı kontrol et.',402:'OpenRouter kredisi yetersiz.',429:'İstek sınırı doldu.'})[r.status]||'OpenRouter HTTP '+r.status)
+ if(!/^(audio\/|application\/octet-stream)/i.test(r.headers.get('content-type')||''))throw Error('Ses yanıtı alınamadı.')
+ const b=await r.arrayBuffer()
+ if(b.byteLength<4800||b.byteLength%2||b.byteLength>R*18)throw Error('Kayıt süresi veya biçimi beklenenden farklı.')
+ const v=new DataView(b)
+ if(v.getUint32(0)===0x52494646)throw Error('PCM yerine WAV geldi.')
+ return Float32Array.from({length:b.byteLength/2},(_,i)=>v.getInt16(2*i,true)/32768)
+}
+// Save only audio. Keys never enter the cache or the exported archive.
+const files=new Map(),manifest={},memory=new Map()
+const cacheName='astra-pro-voices-1'
+function openCache(){
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open(cacheName,1)
+  req.onupgradeneeded=()=>req.result.createObjectStore('pcm')
+  req.onsuccess=()=>resolve(req.result)
+  req.onerror=()=>reject(req.error)
+ })
+}
+function access(db,id,data){
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('pcm',data?'readwrite':'readonly')
+  const store=tx.objectStore('pcm')
+  const req=data?store.put(data,id):store.get(id)
+  tx.oncomplete=()=>resolve(req.result)
+  tx.onabort=()=>reject(tx.error)
+ })
+}
+function trim(a){
+ let i=0,j=a.length
+ while(i<j&&Math.abs(a[i])<.003)i++
+ while(j>i&&Math.abs(a[j-1])<.003)j--
+ if(j-i<600)throw Error('Boş veya çok kısa kayıt.')
+ return a.slice(Math.max(0,i-600),j+850)
+}
+const table=Uint32Array.from({length:256},(_,c)=>{
+ for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0)
+ return c
+})
+async function archive(entries){
+ const local=[],central=[]
+ let offset=0,size=0
+ for(const [path,blob] of entries){
+  const name=new TextEncoder().encode(path),data=new Uint8Array(await blob.arrayBuffer())
+  let crc=-1
+  for(const x of data)crc=(crc>>>8)^table[(crc^x)&255]
+  const h=new DataView(new ArrayBuffer(30))
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(12,33,true)
+  h.setUint32(14,~crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,name.length,true)
+  const c=new DataView(new ArrayBuffer(46))
+  c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true)
+  new Uint8Array(c.buffer,6,26).set(new Uint8Array(h.buffer,4))
+  c.setUint32(42,offset,true)
+  local.push(h,name,data);central.push(c,name)
+  offset+=30+name.length+data.length;size+=46+name.length
+ }
+ const end=new DataView(new ArrayBuffer(22))
+ end.setUint32(0,0x06054b50,true);end.setUint16(8,entries.size,true);end.setUint16(10,entries.size,true)
+ end.setUint32(12,size,true);end.setUint32(16,offset,true)
+ return new Blob([...local,...central,end],{type:'application/zip'})
+}
+async function main(){
+ const key=$('key').value.trim()
+ $('key').value='';$('make').disabled=true
+ let db
+ try{
+  try{db=await openCache()}catch{}
+  for(const [role,voice,text,gap,id] of lines.slice(spans.length)){
+   const token=JSON.stringify([id,voice,text,direction[voice]])
+   $('info').textContent=(spans.length+1)+' / '+lines.length+' · '+voice+' · '+text
+   let a=memory.get(token)||(db&&await access(db,token))
+   if(!a){
+    if(!key)throw Error('Eksik kayıtlar için OpenRouter anahtarını gir.')
+    a=await take(key,voice,text,role)
+    trim(a)
+    memory.set(token,a)
+    if(db)await access(db,token,a)
+   }
+   const b=role==='SYSTEM'?a:role==='PART'?radio(trim(a),true):radio(a)
+   const silence=new Float32Array(Math.round(R*gap))
+   const clean=new Float32Array(b.length)
+   clean.set(role==='PART'?trim(a):a,b.length>a.length?2160:0)
+   files.set('studio/'+id+'.wav',wav([a],a.length))
+   files.set('game/'+id+'.wav',wav([b],b.length))
+   manifest[id]={voice,role,text,start:n/R,seconds:b.length/R,path:'game/'+id+'.wav'}
+   dry.push(clean,silence);chunks.push(b,silence)
+   spans.push([n/R,(n+b.length)/R]);n+=b.length+silence.length
+   $('bar').value=spans.length
+  }
+  files.set('manifest.json',new Blob([JSON.stringify(manifest,null,2)]))
+  $('zip').href=URL.createObjectURL(await archive(files));$('zip').hidden=false
+  player.src=$('save').href=URL.createObjectURL(wav(chunks,n))
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(wav(dry,n));link.download='ASTRA-Studio.wav';link.textContent='Efektsiz WAV'
+  $('save').after(link)
+  $('save').hidden=false;$('play').disabled=false;$('play').onclick=()=>{player.currentTime=0;player.play()}
+  $('keybox').hidden=$('make').hidden=true
+  $('info').textContent='57 kayıt hazır · '+(n/R).toFixed(1)+' sn'
+ }catch(e){
+  $('info').textContent=e.message+' '+spans.length+' / 57 tamamlandı. '+(db?'Kayıtlar tarayıcıda saklandı.':'Sekmeyi açık tut.')
+  $('make').disabled=false;$('make').textContent='Devam et'
+ }finally{db?.close()}
+}
+$('make').onclick=main
+
+</script></html>

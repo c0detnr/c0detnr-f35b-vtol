@@ -16,24 +16,12 @@ import webbrowser
 ROOT = Path(__file__).resolve().parent
 DIRECTORY_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 FILE_FLAGS = os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW
-STATIC_TYPES = {
-    ("v89.html",): "text/html; charset=utf-8",
-    ("v88.html",): "text/html; charset=utf-8",
-    ("v87.html",): "text/html; charset=utf-8",
-    ("v86.html",): "text/html; charset=utf-8",
-    ("v85.html",): "text/html; charset=utf-8",
-    ("v84.html",): "text/html; charset=utf-8",
-    ("v83.html",): "text/html; charset=utf-8",
-    ("v8.html",): "text/html; charset=utf-8",
-    ("v7.html",): "text/html; charset=utf-8",
-    ("v6.html",): "text/html; charset=utf-8",
-    ("v4.html",): "text/html; charset=utf-8",
-    ("first-improvtest.html",): "text/html; charset=utf-8",
-    ("v3.html",): "text/html; charset=utf-8",
-    ("v2.html",): "text/html; charset=utf-8",
-    ("config.js",): "text/javascript; charset=utf-8",
-    ("vendor", "three.min.js"): "text/javascript; charset=utf-8",
-}
+JS = "text/javascript; charset=utf-8"
+HTML = "text/html; charset=utf-8"
+SOURCE_TYPES = {".js": JS, ".css": "text/css; charset=utf-8"}
+LEGACY_VERSIONS = ("3", "4", "6", "7", "8", "83", "84", "85", "86", "87", "88")
+# Old pages keep their root URLs, so their relative paths and bookmarks still work.
+LEGACY_PAGES = {"first-improvtest.html", "v2.html", *(f"v{version}.html" for version in LEGACY_VERSIONS)}
 MANUAL_TYPES = {
     ".html": "text/html; charset=utf-8",
     ".webp": "image/webp",
@@ -41,20 +29,38 @@ MANUAL_TYPES = {
 }
 
 
+def resolve(parts):
+    """Map URL parts to (file parts, content type), or None when the file is not public."""
+    name = parts[-1]
+    suffix = Path(name).suffix
+    if parts in {("",), ("index.html",), ("v89.html",)}:
+        return ("index.html",), HTML
+    if parts == ("vendor", "three.min.js"):
+        return parts, JS
+    if parts[0] == "src" and len(parts) > 1 and suffix in SOURCE_TYPES:
+        return parts, SOURCE_TYPES[suffix]
+    if len(parts) == 2 and parts[0] == "radio" and suffix.lower() == ".mp4":
+        return parts, "video/mp4"
+    if len(parts) == 2 and parts[0] == "manual" and suffix in MANUAL_TYPES:
+        return parts, MANUAL_TYPES[suffix]
+    if len(parts) == 1 and name in LEGACY_PAGES:
+        return ("legacy", name), HTML
+    if len(parts) == 1 and (name == "config.js" or name.startswith(("v3", "v4")) and suffix == ".js"):
+        return ("legacy", name), JS
+    return None
+
+
 @contextmanager
-def open_directory(root, name=None):
-    root_fd = os.open(root, DIRECTORY_FLAGS)
+def open_directory(root, *names):
+    fd = os.open(root, DIRECTORY_FLAGS)
     try:
-        if name is None:
-            yield root_fd
-        else:
-            fd = os.open(name, DIRECTORY_FLAGS, dir_fd=root_fd)
-            try:
-                yield fd
-            finally:
-                os.close(fd)
+        for name in names:
+            parent = fd
+            fd = os.open(name, DIRECTORY_FLAGS, dir_fd=parent)
+            os.close(parent)
+        yield fd
     finally:
-        os.close(root_fd)
+        os.close(fd)
 
 
 def media_range(value, total):
@@ -96,25 +102,18 @@ class AstraHandler(BaseHTTPRequestHandler):
             return
 
         parts = tuple(path[1:].split("/")) if path.startswith("/") else ()
-        if not parts or any(part in {"", ".", ".."} or "\\" in part or "\0" in part
-                            for part in parts):
+        if not parts or any(part in {".", ".."} or "\\" in part or "\0" in part for part in parts):
             self.send_error(404)
             return
-
-        content_type = STATIC_TYPES.get(parts)
-        if len(parts) == 1 and parts[0].startswith(("v3", "v4")) and parts[0].endswith(".js"):
-            content_type = "text/javascript; charset=utf-8"
-        if len(parts) == 2 and parts[0] == "radio" and Path(parts[1]).suffix.lower() == ".mp4":
-            content_type = "video/mp4"
-        if len(parts) == 2 and parts[0] == "manual":
-            content_type = MANUAL_TYPES.get(Path(parts[1]).suffix)
-        if content_type is None:
+        target = resolve(parts)
+        if target is None:
             self.send_error(404)
             return
+        (*folders, name), content_type = target
 
         try:
-            with open_directory(self.root, parts[0] if len(parts) == 2 else None) as directory:
-                file_fd = os.open(parts[-1], FILE_FLAGS, dir_fd=directory)
+            with open_directory(self.root, *folders) as directory:
+                file_fd = os.open(name, FILE_FLAGS, dir_fd=directory)
         except OSError:
             self.send_error(404)
             return
@@ -202,8 +201,8 @@ def open_browser(url):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8000, help="local port (default: 8000)")
-    parser.add_argument("--open", action="store_true", help="open the chosen version in the default browser")
-    parser.add_argument("--version", choices=("3", "4", "6", "7", "8", "83", "84", "85", "86", "87", "88", "89"), default="89", help="version to launch (default: 89)")
+    parser.add_argument("--open", action="store_true", help="open the game in the default browser")
+    parser.add_argument("--version", choices=LEGACY_VERSIONS, help="old version to launch (default: the current game)")
     args = parser.parse_args()
     if not 0 <= args.port <= 65535:
         parser.error("--port must be between 0 and 65535")
@@ -213,7 +212,7 @@ def main():
         parser.exit(1, f"{error}\n")
 
     with server:
-        url = f"http://127.0.0.1:{server.server_port}/v{args.version}.html"
+        url = f"http://127.0.0.1:{server.server_port}/" + (f"v{args.version}.html" if args.version else "")
         print(url, flush=True)
         if args.open:
             Thread(target=open_browser, args=(url,), daemon=True).start()

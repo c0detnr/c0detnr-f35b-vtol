@@ -3,7 +3,7 @@
 Proje kökünden çalıştır. İlk uçuş için aşağıdaki komut körfezde 570 metre yüksekte başlatır. Uçak kuzeye giderken irtifayı tutar. Yaklaşık 10 saniye sonra sahile ulaşırsın.
 
 ```bash
-python3 world-v5/start.py --start bay --free-fuel
+python3 legacy/world-v5/start.py --start bay --free-fuel
 ```
 
 | Başlangıç seçeneği | Konum |
@@ -45,9 +45,9 @@ Bina teması basitleştirilmiş kutularla hesaplanır. Araziye ve işaretsiz yap
 ## Test
 
 ```bash
-python3 world-v5/start.py --offline --no-open --start bay
-node world-v5/test.cjs bay
-LONG_FLIGHT=1 node world-v5/test.cjs high
+python3 legacy/world-v5/start.py --offline --no-open --start bay
+node legacy/world-v5/test.cjs bay
+LONG_FLIGHT=1 node legacy/world-v5/test.cjs high
 ```
 
 Test, projedeki Three.js test ortamını kullanır. Uzun rota testi konumları örnekleyerek yükleme, kaynakların bırakılması ve aynı geometriyle geri dönüşü denetler. Gerçek tarayıcı performansı için F2 ile ölçüm gerekir.

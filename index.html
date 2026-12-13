@@ -1,15 +1,55 @@
 <!doctype html>
-<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ASTRA — VX-35 | Güverte uçuşu</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#122332;color:white;overflow:hidden;font:16px system-ui;user-select:none}canvas{position:absolute;inset:0;width:100%;height:100%}#ui{touch-action:none}#error{position:fixed;left:15%;top:35%;background:#142333;padding:30px;z-index:3}
-</style></head><body><canvas id="world"></canvas><canvas id="ui"></canvas><div id="error" hidden></div>
-<script>window.onerror=(msg,src,line)=>{let e=document.querySelector('#error');e.hidden=false;e.textContent='ASTRA • WebGL 2 destekli bir tarayıcıda donanım hızlandırmayı kontrol et. '+msg+' ('+line+')'}</script>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>c0detnr Flight Systems  /  V8.9   •   M.E.T.</title>
+<link rel="stylesheet" href="src/styles.css"><!--
+The MIT License
+
+Copyright © 2010-2026 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+-->
+</head><body><canvas id="world"></canvas><canvas id="ui"></canvas><div id="error" hidden></div>
+<script>window.onerror=(msg,src,line)=>{let e=document.querySelector('#error');e.hidden=false;e.textContent='c0detnr Flight Systems • Check WebGL 2 and hardware acceleration. '+msg+' ('+line+')'}</script>
+<link rel="icon" href="data:,">
 <script src="vendor/three.min.js"></script>
-<script src="scene.js"></script>
-<script src="sim.js"></script>
-<script src="panel.js"></script>
-<script src="airframe.js"></script>
-<script src="cockpit.js"></script>
-<script src="game.js"></script>
+<script src="src/config.js"></script>
+<script src="src/core/scene.js"></script>
+<script src="src/core/sim.js"></script>
+<script src="src/cockpit/panel.js"></script>
+<script src="src/aircraft/airframe-model.js"></script>
+<script src="src/aircraft/airframe.js"></script>
+<script src="src/ship/ford-model.js"></script>
+<script src="src/ship/ford.js"></script>
+<script src="src/cockpit/flightdeck.js"></script>
+<script src="src/cockpit/cockpit.js"></script>
+<script src="src/cockpit/radio.js"></script>
+<script src="src/world/weather.js"></script>
+<script src="src/aircraft/effects.js"></script>
+<script src="src/stores/model.js"></script>
+<script src="src/stores/effects.js"></script>
+<script src="src/stores/stores.js"></script>
+<script src="src/stores/panel.js"></script>
+<script src="src/world/geography.js"></script>
+<script src="src/world/worker-source.js"></script>
+<script src="src/world/world.js"></script>
+<script src="src/world/atmosphere.js"></script>
+<script src="src/cockpit/mini-nav.js"></script>
+<script src="src/core/game.js"></script>
+<script src="src/core/verify.js"></script>
 </body></html>

@@ -1,0 +1,1 @@
+*{box-sizing:border-box}body{margin:0;background:#122332;color:white;overflow:hidden;font:16px system-ui;user-select:none}canvas{position:absolute;inset:0;width:100%;height:100%}#ui{touch-action:none}#error{position:fixed;left:15%;top:35%;background:#142333;padding:30px;z-index:3}

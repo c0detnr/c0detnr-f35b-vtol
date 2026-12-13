@@ -1,6 +1,6 @@
 # c0detnr Flight Systems · V8.9
 
-WebGL 2 destekli masaüstü tarayıcısında v89.html dosyasını aç. Radyo için MP4 dosyalarını radio/ klasörüne ekleyip proje dizininde `./start.sh` çalıştır. Yerel radyo sunucusu için Linux ve Python 3 kullan. Windows'ta sunucu olmadan HTML dosyasını doğrudan açabilirsin. Başka bir sunucu 8000 portunu kullanıyorsa komuta `--port 8058` ekleyebilirsin.
+WebGL 2 destekli masaüstü tarayıcısında index.html dosyasını aç. Radyo için MP4 dosyalarını radio/ klasörüne ekleyip proje dizininde `./start.sh` çalıştır. Yerel radyo sunucusu için Linux ve Python 3 kullan. Windows'ta sunucu olmadan HTML dosyasını doğrudan açabilirsin. Başka bir sunucu 8000 portunu kullanıyorsa komuta `--port 8058` ekleyebilirsin.
 
 ## Deniz ve yeni uçuşlar
 
@@ -125,7 +125,7 @@ Kıyı kentlerinde H4 denizde, H1–H3 şehirdeki çatılardadır. İç bölgele
 
 **Islands** güneyden Körfez'e doğru uçuşla başlar. Doğu adasındaki deniz fenerini ve dar geçidi görebilirsin. **Gulf** liman ve şehir merkezine doğrudan yaklaşır. **High Altitude** geniş alanı görmek için uygundur. Bunlar serbest uçuş başlangıçlarıdır.
 
-Dört şehir planı farklı merkezler, mahalle yoğunlukları ve cadde uzunlukları üretir. Sokaklar ızgara tabanlıdır. Çatı ve yapı çarpışmaları yaklaşık hacimlerle hesaplanır. Hareketli trafik, ince korkuluklar ve kablolar görsel ayrıntılardır. Tohumu değiştirmek için örneğin `v89.html?start=port&seed=25` aç. Körfez'in başlangıç noktaları korunur.
+Dört şehir planı farklı merkezler, mahalle yoğunlukları ve cadde uzunlukları üretir. Sokaklar ızgara tabanlıdır. Çatı ve yapı çarpışmaları yaklaşık hacimlerle hesaplanır. Hareketli trafik, ince korkuluklar ve kablolar görsel ayrıntılardır. Tohumu değiştirmek için örneğin `index.html?start=port&seed=25` aç. Körfez'in başlangıç noktaları korunur.
 
 ## Return to Ford
 
@@ -180,6 +180,6 @@ ESC → Interface menüsünde Adaptive, Full, Minimal ve Cinematic seçenekleri 
 
 ## Doğrulama ve kapsam
 
-`node tests-v89.cjs` ile fizik, Three.js geometrisi, kontrol erişimi ve arayüz durumlarını doğrula. Tarayıcı içindeki kısa test için v89.html#test aç. Başlangıç menüsünü atlamak için ?start=refuel, ?start=formation, ?start=rift, ?start=ember, ?start=runway, ?start=pulse, ?start=hook, ?start=blackout, ?start=signal, ?start=stream, ?start=port, ?start=isles, ?start=return, ?start=deck, ?start=roof, ?start=road, ?start=river, ?start=bay, ?start=high veya ?start=snow eklenebilir.
+`node tests/game.test.cjs` ile fizik, Three.js geometrisi, kontrol erişimi ve arayüz durumlarını doğrula. Tarayıcı içindeki kısa test için index.html#test aç. Başlangıç menüsünü atlamak için ?start=refuel, ?start=formation, ?start=rift, ?start=ember, ?start=runway, ?start=pulse, ?start=hook, ?start=blackout, ?start=signal, ?start=stream, ?start=port, ?start=isles, ?start=return, ?start=deck, ?start=roof, ?start=road, ?start=river, ?start=bay, ?start=high veya ?start=snow eklenebilir.
 
 Bu sürümdeki arızalar ve performans değerleri oyuna özgüdür. Return to Ford birkaç dakikalık tek bir alıştırmadır. Beş ana görev bağımsızdır.

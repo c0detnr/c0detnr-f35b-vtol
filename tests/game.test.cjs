@@ -1,9 +1,7 @@
-// Run node tests-v89.cjs. Three.js in a mock canvas and audio environment.
+// Run node tests/game.test.cjs. Three.js in a mock canvas and audio environment.
 const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm');
-process.chdir(__dirname);
-const page=fs.readFileSync('v89.html','utf8');
-assert(!/<script\s+src=/i.test(page));
-for(const id of ['v4-stores-model.js','v4-stores-fx.js','v4-stores.js','v4-stores-panel.js'])assert(page.includes('data-module="'+id+'"'));
+process.chdir(__dirname+'/..');
+const page=fs.readFileSync('index.html','utf8');
 global.Worker=class {
  constructor(){
   const self={postMessage:data=>this.onmessage({data})};

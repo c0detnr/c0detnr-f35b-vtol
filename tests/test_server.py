@@ -3,6 +3,12 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
+from build_worker import build
 from server import AstraHandler
 
 
@@ -48,19 +54,36 @@ class MediaTests(unittest.TestCase):
             for path in ("/radio/%2e%2e/v3.html", "/radio/skip.mp4", "/server.py"):
                 self.assertIn(b"404", get(root, path)[0])
 
-    def test_v3_resources(self):
-        root = Path(__file__).resolve().parent
-        for name in ("v89.html", "v88.html", "v87.html", "v86.html", "v85.html", "v84.html", "v83.html", "v8.html", "v7.html", "v6.html", "v3.html", "v3-model.js", "v3-airframe.js", "v3-training.js", "v3-flightdeck.js"):
-            header, body = get(root, "/" + name)
+    def test_game_files(self):
+        page = (ROOT / "index.html").read_bytes()
+        for path in ("/", "/index.html", "/v89.html"):
+            header, body = get(ROOT, path)
             self.assertIn(b"200 OK", header)
-            self.assertEqual(body, (root / name).read_bytes())
-        self.assertIn(b"404", get(root, "/model/export.py")[0])
+            self.assertEqual(body, page)
+        for name in re.findall(r'(?:src|href)="((?:src|vendor)/[^"]+)"', page.decode()):
+            header, body = get(ROOT, "/" + name)
+            self.assertIn(b"200 OK", header, name)
+            self.assertEqual(body, (ROOT / name).read_bytes())
+        for path in ("/model/export.py", "/src", "/src/", "/src//config.js", "/src/%2e%2e/server.py",
+                     "/legacy/v7.html", "/tests/game.test.cjs", "/vendor/THREE-LICENSE"):
+            self.assertIn(b"404", get(ROOT, path)[0], path)
+
+    def test_legacy_files(self):
+        for name in ("v88.html", "v87.html", "v86.html", "v85.html", "v84.html", "v83.html", "v8.html", "v7.html",
+                     "v6.html", "v4.html", "v3.html", "v2.html", "first-improvtest.html", "config.js", "v3-model.js",
+                     "v3-airframe.js", "v3-training.js", "v3-flightdeck.js", "v4-stores.js"):
+            header, body = get(ROOT, "/" + name)
+            self.assertIn(b"200 OK", header, name)
+            self.assertEqual(body, (ROOT / "legacy" / name).read_bytes())
+
+    def test_worker_source(self):
+        self.assertEqual((ROOT / "src/world/worker-source.js").read_text(encoding="utf-8"), build(),
+                         "run python3 tools/build_worker.py")
 
     def test_manual(self):
-        root = Path(__file__).resolve().parent
         for name in ("index.html", "kapak.webp", "public-sans-latin.woff2"):
-            self.assertIn(b"200 OK", get(root, "/manual/" + name)[0])
-        self.assertIn(b"404", get(root, "/manual/public-sans-OFL.txt")[0])
+            self.assertIn(b"200 OK", get(ROOT, "/manual/" + name)[0])
+        self.assertIn(b"404", get(ROOT, "/manual/public-sans-OFL.txt")[0])
 
 
 if __name__ == "__main__":

@@ -20,6 +20,6 @@ with TemporaryDirectory() as tmp:
     raw = Path(tmp) / "mesh.glb"
     export(raw, "NONE")
     source = base64.b64encode(raw.read_bytes()).decode("ascii")
-    (folder.parent / "v3-model.js").write_text(
+    (folder.parent / "src/aircraft/airframe-model.js").write_text(
         '// Generated from model/ZM144.blend by model/export.py\nlet astraGlb="' + source + '";\n'
     )

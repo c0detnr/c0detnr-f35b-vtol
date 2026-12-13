@@ -1,6 +1,6 @@
 # itch.io'da yayınlama · V7
 
-Oyunda değişiklik yaptıysan önce `node tests-v7.cjs`, ardından `itch/build.sh` çalıştır. Paket `v7.html` dosyasından üretilir.
+Oyunda değişiklik yaptıysan önce `node legacy/tests-v7.cjs`, ardından `itch/build.sh` çalıştır. Paket `legacy/v7.html` dosyasından üretilir.
 
 Yeni sayfa için https://itch.io/game/new adresini aç. Önceki sürümün sayfası varsa yenisini açma: sayfanı düzenle, eski zip'i silip yenisini yükle ve aşağıdaki alanları güncelle.
 

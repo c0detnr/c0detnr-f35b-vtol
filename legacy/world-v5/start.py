@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 
 HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(HERE.parent))
+sys.path.insert(0, str(HERE.parents[1]))
 from server import AstraHandler, open_browser
 
 ASSETS = {"/world-v5/" + name: HERE / name for name in

@@ -1,0 +1,59 @@
+/* Shared interface tokens. 1rem is 16px at 1600×900 and follows the window. */
+:root{
+ font-size:clamp(14.5px,min(1.778vh,1vw),26px);
+ --ui-ground:#0b0c0d;--ui-panel:#131516;--ui-raised:#1f2224;--ui-line:#303436;--ui-edge:#6f7576;
+ --ui-ink:#e9e6de;--ui-dim:#a3a5a1;--ui-accent:#e2a12b;--ui-on-accent:#14110a;
+ --ui-font:'Barlow Condensed','Roboto Condensed','Arial Narrow','Bahnschrift SemiCondensed',system-ui,sans-serif
+}
+/* The world may still be loading when New Flight is pressed. */
+#loading{background:var(--ui-ground)!important;color:var(--ui-ink)!important;font:500 1.25rem/1.4 var(--ui-font)!important;letter-spacing:.06em!important}
+#menu{position:fixed;inset:0;z-index:2;display:grid;grid-template-columns:25rem minmax(0,57rem);background:var(--ui-ground) url(assets/menu-deck.jpg) 50%/cover;color:var(--ui-ink);font:500 1.1875rem/1.3 var(--ui-font);color-scheme:dark}
+#menu[hidden],#menu [hidden]{display:none}
+.menu-rail,.menu-pane{min-height:0;background:var(--ui-panel);border-right:1px solid var(--ui-line)}
+.menu-rail{display:flex;flex-direction:column;overflow:auto}
+#menu h1,#menu h2{margin:0;font-weight:600;text-transform:uppercase;text-wrap:balance}
+#menu h1{padding:3.5rem 2.25rem 3rem;font-size:3.5rem;line-height:.92}
+#menu h1 small{display:block;margin-bottom:.5rem;font-size:1.25rem;line-height:1;font-weight:500;text-transform:none;color:var(--ui-dim)}
+#menu button{font:inherit;color:inherit;background:none;border:0;border-radius:0;cursor:pointer}
+.menu-entry{display:block;width:100%;padding:.8rem 2.25rem .9rem!important;border-top:1px solid var(--ui-line)!important;text-align:left}
+.menu-entry:last-child{border-bottom:1px solid var(--ui-line)!important}
+.menu-entry b{display:block;font-size:1.75rem;line-height:1.15;font-weight:600;text-transform:uppercase}
+.menu-entry small{display:block;font-size:1.0625rem;color:var(--ui-dim)}
+#menu .menu-entry:hover,#menu .menu-entry[aria-current]{background:var(--ui-raised)}
+/* A page that has not been clicked yet has no focus, so the first entry stands in for it. */
+#menu .menu-entry:is(:focus,nav:not(:has(:focus,[aria-current]))>:first-child){outline:0;background:var(--ui-accent);color:var(--ui-on-accent)}
+.menu-entry:is(:focus,nav:not(:has(:focus,[aria-current]))>:first-child) small{color:inherit}
+.menu-rail footer{display:flex;gap:1.25rem;margin-top:auto;padding:1.5rem 2.25rem;font-size:1rem;color:var(--ui-dim);white-space:nowrap}
+.menu-rail footer span:first-child{margin-right:auto;color:var(--ui-ink)}
+#menu kbd{margin-right:.5rem;padding:0 .35rem;font-size:1rem!important;text-transform:none;border:1px solid var(--ui-edge);font:inherit;color:var(--ui-ink)}
+.menu-pane{display:flex;flex-direction:column}
+#menu h2{padding:3.5rem 2.75rem 1.75rem;font-size:2.25rem;line-height:1}
+.menu-body{flex:1;min-height:0;overflow:auto;padding:0 2.75rem}
+#menu .menu-back{align-self:flex-start;margin:1.5rem 2.75rem;padding:.45rem 1.5rem .45rem .7rem;border:1px solid var(--ui-edge);text-transform:uppercase}
+#menu .menu-back:hover{background:var(--ui-raised)}
+#menu :focus-visible{outline:2px solid var(--ui-accent);outline-offset:3px}
+.menu-settings{columns:2;column-gap:3.5rem}
+#menu fieldset{break-inside:avoid;min-width:0;margin:0 0 2rem;padding:0;border:0}
+#menu legend{width:100%;padding:0 0 .5rem;border-bottom:1px solid var(--ui-edge);font-size:1.25rem;font-weight:600}
+.menu-row{display:grid;grid-template-columns:1fr 8.5rem 3.25rem;align-items:center;min-height:2.875rem;border-bottom:1px solid var(--ui-line)}
+.menu-row:focus-within{background:var(--ui-raised);box-shadow:-.75rem 0 var(--ui-raised),.75rem 0 var(--ui-raised)}
+.menu-row output{text-align:right;font-variant-numeric:tabular-nums}
+.menu-row>:is([type=checkbox],.menu-choice){grid-column:2/4;justify-self:end}
+.menu-choice{display:flex;border:1px solid var(--ui-edge)}
+.menu-choice input{position:absolute;opacity:0}
+.menu-choice span,#menu [type=checkbox]::before,#menu [type=checkbox]::after{display:grid;place-items:center;height:1.75rem;padding:0 .7rem;color:var(--ui-dim);cursor:pointer}
+.menu-choice :checked+span,#menu [type=checkbox]:not(:checked)::before,#menu [type=checkbox]:checked::after{background:var(--ui-ink);color:var(--ui-ground)}
+.menu-choice:focus-within{outline:2px solid var(--ui-accent);outline-offset:3px}
+#menu [type=checkbox]{appearance:none;display:flex;margin:0;border:1px solid var(--ui-edge);font:inherit}
+#menu [type=checkbox]::before{content:'Off'}
+#menu [type=checkbox]::after{content:'On'}
+#menu [type=range]{appearance:none;width:100%;height:1.75rem;margin:0;background:linear-gradient(var(--ui-ink) 0 0) 0/var(--fill) 2px no-repeat,linear-gradient(var(--ui-edge) 0 0) 50%/100% 2px no-repeat;cursor:pointer}
+#menu [type=range]::-webkit-slider-thumb{appearance:none;width:.6rem;height:1.375rem;background:var(--ui-ink)}
+#menu [type=range]::-moz-range-thumb{width:.6rem;height:1.375rem;border:0;border-radius:0;background:var(--ui-ink)}
+#menu dl{display:grid;grid-template-columns:9rem minmax(0,34rem);margin:0}
+#menu dt,#menu dd{margin:0;padding:1rem 0;border-top:1px solid var(--ui-line)}
+#menu dt{color:var(--ui-dim)}
+@media (prefers-reduced-motion:no-preference){
+ #menu button,.menu-choice span{transition:background-color .1s,color .1s}
+}
+@media (max-width:1000px){.menu-settings{columns:1}}

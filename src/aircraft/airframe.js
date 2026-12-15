@@ -69,16 +69,9 @@ function placard(txt,fg='#e0e3e2',bg='#00000000',size=98){
  const m=new T.MeshStandardMaterial({map:canvasTex(512,128,c=>{c.fillStyle=bg;c.fillRect(0,0,512,128);c.fillStyle=fg;c.textAlign='center';c.font='900 '+size+'px sans-serif';c.fillText(txt,256,99,500)}),alphaTest:.44,side:T.DoubleSide});
  return m
 }
-// Shared printed insignia. White crescent and five-point star face the free edge.
-const flagTexture=canvasTex(768,512,(c,w,h)=>{
- c.scale(h,h);c.fillStyle='#e30a17';c.fillRect(0,0,1.5,1);
- const disc=(x,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,.5,r,0,2*PI);c.fill()};
- disc(.5,.25,'white');disc(.5625,.2,'#e30a17');
- c.beginPath();
- for(let i=0;i<10;i++){const a=PI+i*PI/5,r=i%2?.047746:.125;c.lineTo(.896+r*Math.cos(a),.5+r*Math.sin(a))}
- c.closePath();c.fillStyle='white';c.fill()
-});
+// Printed insignia for the parked jets. The player's fins carry the chosen flag; alphaTest trims long flags.
 const flag=new T.MeshStandardMaterial({map:flagTexture,side:T.DoubleSide,roughness:.52,metalness:.08});
+const tailFlag=flag.clone();tailFlag.map=tailTexture;tailFlag.alphaTest=.5;
 const ident=placard('010','#e3e7e8','transparent',81);
 const serial=placard('M.E.T','#b2bdc6'),tailNumber=placard('ZM144','#c5cfd4','transparent',118);
 const cautionTag=placard('◀   RESCUE','#edc867','#232a31');
@@ -86,7 +79,7 @@ const aircraft=group(scene),CREW=vec(0,-.75,-1.324),NOZZLE=.68;
 const glow=new T.MeshBasicMaterial({color:0xff9948,transparent:true,depthWrite:false});
 const ductWall=new T.MeshBasicMaterial({color:0x0b0f12,side:T.DoubleSide});
 // This exporter produces flat mesh nodes, non-interleaved float attributes and indexed triangles.
-function loadAstraModel(data,owner=aircraft,shaders={paint,sidePaint,bellyPaint,plain,flag,tailNumber,serial,ident,cautionTag,varnish,ductWall,titanium,burnished,chrome,hot:glow}){
+function loadAstraModel(data,owner=aircraft,shaders={paint,sidePaint,bellyPaint,plain,flag:tailFlag,tailNumber,serial,ident,cautionTag,varnish,ductWall,titanium,burnished,chrome,hot:glow}){
  const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(data):Uint8Array.from(atob(data),c=>c.charCodeAt(0));
  const buf=bytes.buffer,header=new DataView(buf);
  if(header.getUint32(0,true)!==0x46546c67||header.getUint32(8,true)!==buf.byteLength)throw Error('Invalid ZM144 GLB');

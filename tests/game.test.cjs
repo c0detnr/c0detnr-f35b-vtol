@@ -339,6 +339,7 @@ function checkCamera(assert){
   }
   original(root,cam)
  };
+ s.quality=1;
  const savedMouse=s.mouse;s.mouse=true;ui.setPointerCapture=()=>{};
  key('F4');assert.equal(view,3);assert.equal(s.pages[2],11);
  frame(2.98);assert.equal(count,0);

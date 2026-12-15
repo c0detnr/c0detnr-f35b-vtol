@@ -20,7 +20,7 @@ function storesPanel(){
  box2(-11,95,22,18,'#536c79',2);
  for(const m of stores.model.mounts){
   const selected=m.id===d.id,inside=stores.definitions[m.id].internal;
-  const x=m.id===1?-24:inside?m.side*12:Math.round(m.at.x*22),y=m.id===1?-61:inside?-5:Math.round(m.at.z*18);
+  const x=inside?m.side*12:Math.round(m.at.x*22),y=m.id===1?46:inside?-5:Math.round(m.at.z*18);
   const col=selected?mint:'#b6ced5',h=[0,35,61,49,57,52,53][m.id];
   box2(x-9,y-h/2,18,h,selected?'#15614c':panelBg,3,col,2);
   digits(m.id,x,y,19,col);
@@ -31,7 +31,7 @@ function storesPanel(){
  touch('flares',wait?'FLARE   '+wait.toFixed(1)+' s':'FLARE   ⇧ F',20,327,255,42,!wait,22);
  for(let i=1;i<stores.definitions.length;i++){
   const item=stores.definitions[i],y=114+(i-1)*43;
-  touch('store:'+i,i+' '+item.name,294,y,198,39,d===item,23);
+  touch('store:'+i,i+' '+item.name,294,y,198,39,d===item,21);
   if(item.heat)box2(298,y+35,190*item.heat,4,item.hot?amber:cyan)
  }
  bar('HEAT',pct(d.heat),d.heat,389,d.heat>.75?amber:mint);

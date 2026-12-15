@@ -208,7 +208,7 @@ function storesFX(){
    const fast=id===3,age=t-(fast?.073:.12);
    shake=Math.max(shake,e.def.kick*.42*clamp(1-t/.15));
    if(age<0)return;
-   const tail=fast?1.2:1.225;
+   const tail=fast?1.43:1.76;
    tmp.set(0,0,tail).applyQuaternion(q).add(p);
    flash(tmp,e.def,age);
    const fire=clamp(age/.035)*alpha,span=(fast?1.56:2.1)*(.92+.08*Math.sin(t*104))*fire;
@@ -243,7 +243,7 @@ function storesFX(){
    if(a<.17)flash(p,e.def,a);
    return
   }
-  const heavy=id===5,tail=heavy?.65:1.46;
+  const heavy=id===5,tail=heavy?1.1:1.91;
   tmp.set(0,0,tail).applyQuaternion(q).add(p);
   glow.dot(tmp,color,heavy?1:2,alpha*.9);glow.dot(tmp,white,heavy?.28:.65,alpha);
   if(!heavy){

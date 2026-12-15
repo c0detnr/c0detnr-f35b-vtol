@@ -1,14 +1,14 @@
 // Aircraft state. All simulation time is in seconds, rates and angles in radians.
-const defaults={instruments:0,body:true,windOn:true,assist:true,labels:true,freeFuel:(new URLSearchParams(location.search).get('fuel')||'free')==='free',lookFollow:true,motion:window.ASTRA_CONFIG?.cameraShake!==false,speedFov:true,vol:true,volume:.72,voices:true,invert:false,sensitivity:1,fov:72,autoQuality:true,quality:1,hudBright:.96,hudSize:140,hudAuto:true,brightness:1,lightMode:1,panelLevel:.8,floodLevel:.66,guide:true};
+const defaults={instruments:0,body:true,windOn:true,assist:false,level:false,damper:false,takeoff:false,parkAuto:false,labels:true,freeFuel:(new URLSearchParams(location.search).get('fuel')||'free')==='free',lookFollow:true,motion:window.ASTRA_CONFIG?.cameraShake!==false,speedFov:true,vol:true,volume:.72,voices:true,invert:false,sensitivity:1,fov:72,autoQuality:true,quality:1,hudBright:.96,hudSize:140,hudAuto:true,brightness:1,lightMode:1,panelLevel:.8,floodLevel:.66,guide:false};
 const fresh=()=>({
  ...defaults,health:newAirframe(),timerStart:null,elapsed:0,orientation:new T.Quaternion(),velocity:vec(),rates:vec(),wind:vec(),momentum:vec(),
  mach:0,sonicAt:-9,sonicReady:true,wheelSpeed:0,travel:0,load:1,compression:.043,springV:0,headG:0,headSide:0,touchSpeed:0,alpha:0,slip:0,flaps:0,spoiler:0,yawInput:0,rollInput:0,pitchInput:0,
  time:0,airTime:0,autoClimb:0,impact:0,stall:false,clean:false,x:0,z:84,y:deck,floor:deck,heading:0,pitch:0,bank:0,v:0,vy:0,drift:0,
  engine:false,bat:false,bus:false,avionics:false,aux:false,auxRPM:0,charge:100,watts:0,live:false,boot:0,quick:false,phase:0,
- fuelOn:false,flow:0,temp:21,vtol:false,vectorGoal:0,hover:false,lockX:null,lockZ:null,hold:false,flap:0,airbrake:false,power:0,rpm:0,fuel:100,vector:0,actuator:0,door:0,fan:0,
+ fuelOn:false,flow:0,temp:21,vtol:false,vectorGoal:0,hover:false,settle:0,lockX:null,lockZ:null,hold:false,flap:0,airbrake:false,power:0,rpm:0,fuel:100,vector:0,actuator:0,door:0,fan:0,
  gear:1,canopy:1,ground:true,brake:true,down:true,open:true,cam:false,mouse:false,nav:true,strobe:false,landing:false,hud:true,display:true,light:true,
- assist:true,level:true,takeoff:true,damper:true,vent:true,demist:false,cabinTemp:23,fog:0,labels:true,north:true,range:4,pages:[1,0,2],target:0,
- trim:0,thrust:0,stickX:0,stickY:0,landings:0,test:0,ack:'',guardFuel:false,guardMax:false,quickTime:0,windOn:true,parkAuto:true
+ vent:true,demist:false,cabinTemp:23,fog:0,labels:true,north:true,range:4,pages:[1,0,2],target:0,
+ trim:0,thrust:0,stickX:0,stickY:0,landings:0,test:0,ack:'',guardFuel:false,guardMax:false,quickTime:0,windOn:true
 });
 let s=fresh(),keys={},pause=false,help=false,msg='',until=0,audio;
 const say=t=>{msg=t;until=performance.now()+2000};
@@ -123,10 +123,23 @@ function fuelBurn(){return s.freeFuel?0:s.flow+s.health.leak}
 function approachStart(){
  Object.assign(s,{engine:true,open:false,canopy:0,bat:true,bus:true,avionics:true,
   fuelOn:true,live:true,charge:100,rpm:1,boot:3,ground:false,brake:false,airTime:3,flow:.0385,
-  x:0,y:deck+61,z:640,floor:0,down:true,gear:1,hover:true,vtol:true,vectorGoal:90,
-  actuator:1,vector:1,door:1,fan:1,power:.5,thrust:.5,holdAlt:deck+61,
+  x:0,y:deck+61,z:640,floor:0,down:true,gear:1,vtol:true,vectorGoal:90,
+  actuator:1,vector:1,door:1,fan:1,power:.5,thrust:.5,
   target:0,range:1});
  viewPreset(1)
+}
+// Level attitude and balanced power for an airborne start. Initial state only, no controller stays active.
+function trimStart(){
+ if(s.ground)return;
+ s.hold=s.hover=false;
+ const mass=.89+.11*s.fuel/100,rho=Math.exp(-Math.max(0,s.y)/9400),speed=s.velocity.length();
+ if(s.vector===1)s.power=G*mass/(19.62*rho**.43);
+ else{
+  const pressure=.00337*rho*speed*speed,cl=G*mass/pressure;
+  s.orientation.multiply(tmpQ.setFromAxisAngle(omega.set(1,0,0),(cl-.414)/5.34));attitude();
+  s.power=pressure*(.049+.066*cl*cl)/(18.87*rho**.54)
+ }
+ s.thrust=s.power
 }
 const powered=()=>s.bat&&(s.charge>0||s.auxRPM>.94||s.rpm>.93);
 const checklist=[
@@ -196,7 +209,8 @@ function translateHold(right,pitch){
  const sn=Math.sin(s.heading),cs=Math.cos(s.heading),v=s.velocity;
  const speed=(fineHold()?hoverRates.fine:hoverRates.cruise)/Math.max(1,Math.hypot(right,pitch));
  const vx=(right*cs-pitch*sn)*speed,vz=(right*sn+pitch*cs)*speed;
- if(Math.abs(right)+Math.abs(pitch)>.0001){
+ // Brake first, then anchor. An anchor set at speed would pull the aircraft past it and back.
+ if(Math.abs(right)+Math.abs(pitch)>.0001||s.lockX===null&&Math.hypot(v.x,v.z)>3){
   s.lockX=s.lockZ=null;
   const dx=vx-v.x,dz=vz-v.z;
   const braking=v.x*dx+v.z*dz<0;
@@ -347,6 +361,8 @@ function simulate(dt){
  const input=(a,b)=>+!!keys[a]- +!!keys[b];
  systemsTick(dt,slew,damp);
  slew('flaps',s.flap/3,.55*(1-.6*s.health.hyd));slew('spoiler',+s.airbrake,1.33);
+ // Hover and hold forces fade in, so engaging them at speed does not jolt the aircraft.
+ s.settle=s.hover||s.hold?Math.min(1,s.settle+dt*1.25):0;
  let throttleInput=input('KeyW','KeyS');
  if(s.hover&&s.engine){
   if(throttleInput){
@@ -396,17 +412,25 @@ function simulate(dt){
   const bankGoal=rollDemand*mix(1.28,.348,vt);
   // A deliberate pitch command overrides altitude hold on an airborne start.
   if(s.hold&&!s.hover&&Math.abs(pitch-s.trim)>.12)s.hold=false;
-  const pathGoal=s.hold?clamp((s.holdAlt-s.y)*.007,-.217,.217):pitchDemand*.608+s.autoClimb;
+  const stickPitch=pitchDemand-s.trim;
+  const pathGoal=s.hold?clamp((s.holdAlt-s.y)*.007,-.217,.217):s.trim*.608+s.autoClimb;
   let goal=trimAngle+pathGoal+clamp((pathGoal-flyPath)*.27,-.066,.066);
   // At low speed allow the nose to drop. Excessive AoA still stalls the wing.
-  if(speed<46&&f<.6&&pitchDemand<.4)goal=Math.min(goal,flyPath+.21);
-  goal=mix(goal,pitchDemand*.256,vt);
+  if(speed<46&&f<.6)goal=Math.min(goal,flyPath+.21);
   const assisted=s.assist||s.hold||s.hover;
-  const track=clamp((goal-s.pitch)*2.53,-.89,.89);
-  const turn=coord*lowSpeed*(1-vt);
-  pitchRate=assisted?track*Math.cos(s.bank)+turn*Math.sin(s.bank):pitchDemand*mix(1.06*lowSpeed,.73,vt);
+  // ASSIST coordinates up to about 60 degrees of bank. Beyond that, and under a deliberate pull, the pilot flies.
+  const aid=assisted?smooth(clamp((1.22-Math.abs(s.bank))/.17)):0;
+  const path=clamp((goal-s.pitch)*2.53,-.89,.89)*(1-clamp(Math.abs(stickPitch)/.2));
+  const lean=clamp((pitchDemand*.256-s.pitch)*2.53,-.89,.89);
+  const track=mix(path,lean,vt)*aid,turn=coord*lowSpeed*(1-vt)*aid;
+  // The stick always commands a rate about the wing axis, never a world heading.
+  const limit=assisted?clamp((.27-s.alpha*Math.sign(stickPitch))/.09):1;
+  const pull=(assisted?stickPitch*limit:pitchDemand)*mix(1.06*lowSpeed,.73,vt)*(1-vt*aid);
+  pitchRate=pull+track+turn*Math.sin(s.bank);
   bankRate=assisted&&(s.level||s.hover||s.hold)?clamp((bankGoal-s.bank)*2.8,-2.2,2.2):rollDemand*mix(2.56*lowSpeed,.78,vt);
-  yawRate=(assisted?turn*Math.cos(s.bank)-track*Math.sin(s.bank):0)+s.yawInput*mix(.35,.77,vt)+clamp(s.slip*1.41,-.47,.47)*lowSpeed;
+  // The fin keeps the nose in the airstream while gravity bends a banked flight path.
+  const weathercock=G*Math.sin(s.bank)*Math.cos(s.pitch)/Math.max(25,speed)*lowSpeed*(1-vt);
+  yawRate=weathercock+s.yawInput*mix(.35,.77,vt)+clamp(s.slip*1.41,-.47,.47)*lowSpeed;
   // Hover translation must not weathercock into a crosswind.
   if(s.hover)yawRate=s.yawInput*.77-track*Math.sin(s.bank);
   if(!assisted&&s.damper&&vt<.5)pitchRate+=clamp((trimAngle-s.alpha)*.9,-.42,.42);
@@ -442,7 +466,7 @@ function simulate(dt){
  if(f>.001&&!s.ground&&(s.assist||s.hold||s.hover)){
   let fore=vel.dot(forward),side=vel.dot(rightAxis);
   let assist=liftMix*throttle*2;
-  if(s.hover)translateHold(roll,pitch);
+  if(s.hover){const {x,z}=acc;translateHold(roll,pitch);acc.x=mix(x,acc.x,s.settle);acc.z=mix(z,acc.z,s.settle)}
   else{
    acc.addScaledVector(forward,clamp(-fore*.228,-6.4,6.4)*assist);
    acc.addScaledVector(rightAxis,clamp(-side*.287,-5,5)*assist)
@@ -450,7 +474,7 @@ function simulate(dt){
   if((s.hover||s.hold)&&s.engine){
    let command=s.hover?clamp((s.holdAlt-s.y)*3.6-vel.y*3.8,-9,9):
     clamp((s.holdAlt-s.y)*1.77-vel.y*2.57,-7.5,7.5);
-   acc.y+=clamp(command+G-acc.y,-Math.max(vertical,4),9.5)*f
+   acc.y+=clamp(command+G-acc.y,-Math.max(vertical,4),9.5)*f*s.settle
   }else acc.y-=clamp(vel.y*.525,-8,8)*liftMix;
  }
  s.load=mix(s.load,acc.dot(upAxis)/G,1-Math.exp(-dt*5));acc.y-=G;
@@ -483,7 +507,7 @@ function simulate(dt){
    if(s.gear<.98)s.crash='Gear up on landing';
    else if(vel.y< -6.1||Math.abs(s.bank)>.298||Math.abs(s.pitch)>.37||s.v>79||Math.abs(s.drift)>12)s.crash='Hard landing';
    else {
-    s.touchSpeed=s.impact=Math.max(0,-vel.y);impactDamage(s.touchSpeed);s.springV=.83*s.touchSpeed;s.landings++;s.power=0;s.brake=s.parkAuto;
+    s.touchSpeed=s.impact=Math.max(0,-vel.y);impactDamage(s.touchSpeed);s.springV=.83*s.touchSpeed;s.landings++;s.power=0;s.brake||=s.parkAuto;
     s.hold=s.hover=false;s.autoClimb=0;say((i<0?groundV5.name:names[i])+' • Landing '+s.landings+'   /   '+s.impact.toFixed(1)+' m/s')
    }
   }

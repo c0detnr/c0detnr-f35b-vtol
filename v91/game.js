@@ -1019,6 +1019,9 @@ function frame(now){
  radio.updateAudio();
  render3d(s,dt);draw();flightPerf.end();performanceOverlay(now);requestAnimationFrame(frame)
 }
+// shortcut: wraps the world starts from here, call trimStart() at the end of start() in world.js when that file is next edited.
+const placeFlight=worldAtlasV5.start;
+worldAtlasV5.start=(...args)=>{placeFlight(...args);trimStart()};
 desk.start();
 // Render the actual initial passes behind the cover, including the first terrain
 // upload. Keep physics stopped until the world is ready or the time budget ends.

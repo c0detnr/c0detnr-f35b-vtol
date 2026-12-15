@@ -1,14 +1,15 @@
 // Optional offline regression suite. Open index.html#test for a report.
 // The same code can run with the project's headless Three.js test harness.
 function verifySimulator(){
- const results=[];
+ const results=[],assists=['assist','level','damper','takeoff','parkAuto'],before=assists.map(k=>s[k]);
+ const setAssists=f=>assists.forEach((k,i)=>s[k]=f(i));
  function check(ok,msg){if(!ok)throw Error(msg)}
  function advance(t){
   for(let i=0;i<Math.round(t*120);i++)simulate(1/120);
   check([s.x,s.y,s.z,s.v,s.vy,s.alpha,s.load].every(Number.isFinite)&&Math.abs(s.orientation.length()-1)<1e-6,'Invalid physics state')
  }
  function start(vtol=false){
-  action('reset');action('quick');if(vtol)action('vtol');advance(11);
+  action('reset');setAssists(()=>true);action('quick');if(vtol)action('vtol');advance(11);
   check(s.engine&&s.rpm===1&&s.brake&&s.ground&&!s.quick,'Quick start');action('brake')
  }
  function cameraAt(n){
@@ -51,7 +52,7 @@ function verifySimulator(){
   }
   check(seen.size===buttons.length,'Unreached controls — '+buttons.filter(o=>!seen.has(o)).map(o=>o.userData.k).join(', '));
   results.push(seen.size+' physical hotspots reached');
-  action('vtol');advance(3);check(s.vector>.4&&s.vector<.6,'Vector ramp');
+  setAssists(()=>true);action('vtol');advance(3);check(s.vector>.4&&s.vector<.6,'Vector ramp');
   advance(3.2);cameraAt(6);check(s.vector===1&&hatch.rotation.x>1.1&&s.fan>.4,'Hatch and fan');
   action('brake');keys.KeyW=true;advance(5.7);keys.KeyW=false;
   check(!s.ground&&s.y>deck+8,'Vertical takeoff');
@@ -83,7 +84,7 @@ function verifySimulator(){
   check(traces.every(v=>v.every((n,i)=>Math.abs(n-traces[0][i])<1e-7)),'Fixed step consistency');
   results.push('Identical 30 / 60 / 75 / 144 Hz simulation traces');
   return results
- }finally{action('reset');lastDisplay=-1;accumulator=0;last=performance.now()}
+ }finally{action('reset');setAssists(i=>before[i]);lastDisplay=-1;accumulator=0;last=performance.now()}
 }
 if(window.location?.hash==='#test'){
  const report=document.createElement('pre');

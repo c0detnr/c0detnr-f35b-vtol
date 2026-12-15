@@ -850,10 +850,18 @@ function run(k,touchInput=false,hit=null){
  if(k!=='preview'&&k!=='flares'&&!k.startsWith('rd:'))sound(touchInput?'page:touch':k);
  if(k.startsWith('adj:'))showDial(k.split(':')[1]);else if(k.startsWith('angle')||k.startsWith('flap'))showDial(k)
 }
-const bindings={Enter:'ack',F5:'status',F6:'service',PageUp:'angleUp',PageDown:'angleDn',BracketLeft:'flapUp',BracketRight:'flapDn',F4:'eo:toggle',Home:'eo:home',F3:'map',KeyI:'stores',KeyU:'bay',KeyT:'training',KeyY:'preview',KeyJ:'view10',F2:'performance',KeyQ:'quality',KeyM:'mouse',KeyC:'cam',KeyK:'quick',KeyO:'open',KeyB:'bat',KeyE:'engine',KeyP:'brake',KeyV:'vtol',KeyH:'hover',KeyL:'hold',KeyG:'down',KeyX:'airbrake',KeyN:'target',KeyR:'reset',Slash:'help',F1:'help',Escape:'pause',KeyF:'clean'};
-for(let i=0;i<=9;i++)bindings['Digit'+i]='view'+i;
-Object.assign(bindings,{Digit2:'view5',Digit3:'view11',Digit4:'view12',Digit5:'view6',Digit6:'view13',Digit8:'view10'});
-const shiftBindings={KeyF:'flares',Digit5:'view15',KeyT:'previousStore',Digit2:'view2',Digit3:'view3',Digit4:'view4',Digit6:'view14',Digit8:'view8'};
+// Seconds R has been down, or null. A reset needs one full second.
+let resetHeld=null;
+function holdReset(dt){
+ if(resetHeld===null)return;
+ resetHeld+=dt;
+ if(resetHeld>=1){resetHeld=null;run('reset');return}
+ c.save();c.translate(W/2,H/2);c.scale(U,U);
+ box2(-92,-62,184,124,'#06141ae6',3,rim);
+ arc(0,-12,27,panelLine,0,2*PI,5);arc(0,-12,27,amber,-PI/2,-PI/2+2*PI*resetHeld,5);
+ digits('R',0,-11,22,white);digits('HOLD TO RESET',0,40,15,amber);
+ c.restore()
+}
 window.onkeydown=e=>{
  if(e.ctrlKey||e.metaKey||e.altKey)return;
  if(!audio||audio.ac.state==='suspended')sound();
@@ -865,7 +873,6 @@ window.onkeydown=e=>{
  if(e.code==='F9'&&!help&&(!pause||desk.home)){
   e.preventDefault();if(!e.repeat)optics.command('arcade');return
  }
- if(e.code==='F5'||e.code==='F6')e.preventDefault();
  if(e.code==='KeyH'&&s.cam&&!e.shiftKey&&!pause&&!help&&!optics.full){
   if(!e.repeat)adjust('instruments',1);return
  }
@@ -879,13 +886,13 @@ window.onkeydown=e=>{
  if(e.code in bindings||e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
  if(e.code==='KeyY'&&(pause||help||inspection||reading||s.crash))return;
  if(!e.repeat||e.code==='PageUp'||e.code==='PageDown'){
-  const command=e.shiftKey&&shiftBindings[e.code]||bindings[e.code];
-  run(e.key==='?'?'help':command)
+  const command=e.key==='?'?'help':e.shiftKey&&bindings['Shift+'+e.code]||bindings[e.code];
+  if(command==='reset')resetHeld=0;else run(command)
  }
  keys[e.code]=true
 };
-window.onkeyup=e=>{keys[e.code]=false;if(e.code==='Tab'){inspect(false);syncFlightPointer(true)}};
-window.onblur=()=>{if(document.pointerLockElement===ui)document.exitPointerLock();if(pulseGame.active)pulseGame.input('exit');inspect(false);neutralStick();rightClick=null;keys={};drag='';if((s.engine||s.quick)&&!help&&!s.crash)pause=true;radio.syncPause();if(audio)audio.tick(false)};
+window.onkeyup=e=>{keys[e.code]=false;if(e.code==='KeyR')resetHeld=null;if(e.code==='Tab'){inspect(false);syncFlightPointer(true)}};
+window.onblur=()=>{if(document.pointerLockElement===ui)document.exitPointerLock();if(pulseGame.active)pulseGame.input('exit');inspect(false);neutralStick();rightClick=null;keys={};resetHeld=null;drag='';if((s.engine||s.quick)&&!help&&!s.crash)pause=true;radio.syncPause();if(audio)audio.tick(false)};
 ui.oncontextmenu=e=>e.preventDefault();
 function coord(e){pointer={x:e.clientX*W/innerWidth,y:e.clientY*H/innerHeight}}
 ui.onpointerdown=e=>{
@@ -1017,8 +1024,11 @@ function frame(now){
  if(audio)audio.tick(!pause&&!help&&!s.crash);
  radio.syncPause();
  radio.updateAudio();
- render3d(s,dt);draw();flightPerf.end();performanceOverlay(now);requestAnimationFrame(frame)
+ render3d(s,dt);draw();holdReset(Math.min(elapsed,.25));flightPerf.end();performanceOverlay(now);requestAnimationFrame(frame)
 }
+// shortcut: wraps the world starts from here, call trimStart() at the end of start() in world.js when that file is next edited.
+const placeFlight=worldAtlasV5.start;
+worldAtlasV5.start=(...args)=>{placeFlight(...args);trimStart()};
 desk.start();
 // Render the actual initial passes behind the cover, including the first terrain
 // upload. Keep physics stopped until the world is ready or the time budget ends.

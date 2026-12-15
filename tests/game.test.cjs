@@ -4,6 +4,12 @@ function aim(o){
  const pos=o.getWorldPosition(vec()).project(head);
  return {clientX:(pos.x+1)*W/2,clientY:(1-pos.y)*H/2,button:0,pointerId:1}
 }
+const assists=on=>Object.assign(s,{assist:on,level:on,damper:on,takeoff:on,parkAuto:on});
+function holdR(){
+ onkeydown({code:'KeyR',preventDefault:noop});
+ for(let i=0;i<5;i++)frame(last+220);
+ onkeyup({code:'KeyR'})
+}
 setImmediate(async()=>{
  checkFreeFlight();
  checkPulse();
@@ -196,7 +202,7 @@ setImmediate(async()=>{
  Object.assign(s,{v:133,y:2540,vy:-9,rpm:.7,fuel:43,load:2.5});
  render3d(s,1);
  needles.forEach((n,i)=>assert(Math.abs(n.rotation.z-baseline[i])>.05,instruments[i][0]));
- action('reset');assert.equal(step()[0],'open');action('guide');assert(!s.guide);action('guide');
+ action('reset');assert.equal(step()[0],'open');action('guide');assert(s.guide);action('guide');assert(!s.guide);
  action('quick');advanceClock(11);
  for(const [i,deck] of sideDecks.decks.entries()){
   const buttons=clickable.filter(o=>o.parent===deck);
@@ -308,7 +314,7 @@ function checkFord(assert){
  assert.equal(crashAt(26,20,1),'Parking area collision');assert(!crashAt(0,0,12));
  const fly=seconds=>{for(let i=0;i<seconds*120;i++)simulate(1/120)};
  // Arrive over the ramp along the angled deck.
- action('reset');action('quick');fly(11);action('brake');
+ action('reset');assists(true);action('quick');fly(11);action('brake');
  const [x,z]=ford.track(0),[a,b]=ford.track(-8),l=Math.hypot(x-a,z-b),ux=(x-a)/l,uz=(z-b)/l;
  Object.assign(s,{x:a,z:b,y:deck+5.6,ground:false,power:.14,thrust:.14,stickY:-.077});
  s.velocity.set(45*ux,-2,45*uz);
@@ -317,7 +323,7 @@ function checkFord(assert){
  // Full-length roll from the start position over the bow.
  action('reset');action('quick');fly(11);action('brake');keys.KeyW=true;fly(9);keys.KeyW=false;
  assert(!s.crash&&!s.ground&&s.z< -167&&s.y>deck,s.crash||'bow takeoff');
- weather.command('NIGHT');weather.tick(0);ford.update();
+ assists(false);weather.command('NIGHT');weather.tick(0);ford.update();
  assert(ford.parts.Glass.children[0].material.emissiveIntensity>0);
  camera.position.set(0,deck,5000);ford.update();assert(ford.root.visible&&!ford.parts.Fine.visible&&!ford.jets.visible);
  camera.position.set(0,deck,60);ford.update();assert(ford.parts.Fine.visible&&ford.jets.visible);
@@ -417,7 +423,7 @@ function checkEight(){
   selectVector(angle);stepClock(7);assert(Math.abs(s.vector*90-angle)<1e-6)
  }
  console.log('PASS manual vector angles, flap stages, drag and intermediate stops');
- action('reset');worldAtlasV5.start(s,'roof');viewPreset(1);stepClock(.6);
+ action('reset');worldAtlasV5.start(s,'roof');action('hover');viewPreset(1);stepClock(.6);
  const origin=s.y;
  for(const [code,axis,sign] of [['ArrowRight','x',1],['ArrowLeft','x',-1],['ArrowUp','z',-1],['ArrowDown','z',1]]){
   const p=s[axis];keys[code]=true;stepClock(3);assert(Math.abs(s.velocity[axis]*sign-12)<.08);keys[code]=false;
@@ -451,7 +457,7 @@ function checkEight(){
 
 function checkHealth(){
  const launch=()=>{
-  action('desk:pick-approach');action('desk:launch');
+  action('desk:pick-approach');action('desk:launch');action('hover');
   assert(s.hover&&s.engine&&s.fuel===100&&!s.health.leak);
   s.fuel=18;s.freeFuel=false;impactDamage(5.35);evaluateAlerts()
  };
@@ -469,7 +475,7 @@ function checkHealth(){
  console.log('PASS independent alerts, priority, same event escalation and recurrence');
  s.health.bus=.55;viewPreset(5);s.mouse=true;
  let prevented=false;
- const sys=()=>window.onkeydown({code:'F5',preventDefault(){prevented=true}});
+ const sys=()=>window.onkeydown({code:'KeyI',shiftKey:true,preventDefault(){prevented=true}});
  sys();render3d(s,1);draw();
  assert(prevented&&reading&&focusedPane===2&&!flyingMouse());
  assert.equal(s.pages[2],7);assert.equal(s.health.screen,'ALERTS');
@@ -508,6 +514,7 @@ function checkHealth(){
  assert.equal(surface(s.x,s.z),0);assert(s.fuel<15&&!s.ground);
  keys.KeyS=true;advanceClock(11);keys={};advanceClock(4);
  keys.KeyS=keys.ShiftLeft=true;advanceClock(21);keys={};
+ assert(s.ground&&!s.brake);action('brake');advanceClock(.5);
  assert(parked()&&!s.crash&&s.touchSpeed<1);
  action('service');advanceClock(9);
  assert(!s.health.active.length&&!s.health.leak&&s.fuel>99.9&&s.fuel<=100);draw();
@@ -520,7 +527,7 @@ function checkWorld84(){
  const spots=hits.filter(o=>o.k.startsWith('desk:pick-'));
  assert.equal(spots.length,14);
  assert(spots.some(o=>o.k==='desk:pick-port')&&spots.some(o=>o.k==='desk:pick-isles'));
- action('desk:pick-port');action('desk:launch');s.windOn=true;
+ action('desk:pick-port');action('desk:launch');action('hover');action('guide');s.windOn=true;
  assert(s.cam&&s.hover&&s.engine&&s.down);
  assert.equal(hudDestination().name,'H4');assert.equal(approachPad().distance,336);
  render3d(s,.5);draw();
@@ -531,8 +538,8 @@ function checkWorld84(){
  assert(s.ground&&s.y===26&&!s.crash&&s.touchSpeed<.5&&s.landings===1);
  render3d(s,1);draw();
  console.log('PASS Harbour H4 with wind,',approachPad().distance.toFixed(2),'m from centre,',s.touchSpeed.toFixed(2),'m/s');
- action('reset');worldAtlasV5.start(s,'isles');advanceClock(29);assert(!s.crash&&s.z<2000&&!s.ground);
- action('reset');worldAtlasV5.start(s,'roof');assert.equal(approachPad().id,'H1');
+ action('reset');worldAtlasV5.start(s,'isles');advanceClock(31);assert(!s.crash&&s.z<2000&&!s.ground);
+ action('reset');worldAtlasV5.start(s,'roof');action('hover');assert.equal(approachPad().id,'H1');s.guide=false;
  const plans=new Set();
  for(const seed of [3517,25,0,-783]){
   const g=makeGeography(seed);
@@ -614,7 +621,7 @@ function checkPulse(){
 }
 
 function checkRates(){
- action('reset');worldAtlasV5.start(s,'port');s.windOn=true;
+ action('reset');worldAtlasV5.start(s,'port');action('hover');s.windOn=true;
  keys={KeyW:true,ArrowUp:true,ArrowRight:true};advanceClock(6);
  const speed=()=>Math.hypot(s.velocity.x,s.velocity.z);
  assert(Math.abs(speed()-12)<.03&&Math.abs(s.vy-5)<.05);
@@ -672,7 +679,7 @@ function checkFreeFlight(){
   key('KeyH');assert.equal(s.instruments,1);
   key('KeyH');assert.equal(s.instruments,0);
  }
- spawn();key('KeyR');spawn();key('KeyR');
+ spawn();holdR();spawn();holdR();
  const angles=[];
  for(const rate of [30,60,144]){
   action('reset');render3d(s,.016);
@@ -693,8 +700,8 @@ function checkFreeFlight(){
  cabin.traverse(o=>assert(o.material?.map!==flagTexture));
  console.log('PASS head easing at 30, 60 and 144 Hz, neutral return and clear canopy');
  action('reset');
- worldAtlasV5.start(s,'road');assert(s.hold);
+ worldAtlasV5.start(s,'road');key('KeyL');assert(s.hold);
  keys.ArrowDown=true;advanceClock(.2);assert(!s.hold);
- key('KeyR');
+ holdR();
  console.log('PASS cold spawn and restart, yoke travel, head tracking, exterior HUD, altitude override')
 }

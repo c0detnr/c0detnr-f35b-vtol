@@ -417,18 +417,9 @@ for(let i=0;i<9;i++){
 finish(auxPlate,false);
 const {needles,gauges,update:updateGauges}=buildStandby();
 const sideDecks=buildSideDecks();
-// HUD symbology is a transparent emissive surface attached to a solid combiner.
+// Text of the HUD. The pitch ladder and flight path marker are drawn by the glass itself.
 const hTex=canvasTex(1536,820,()=>{});hTex.generateMipmaps=false;hTex.minFilter=T.LinearFilter;
-const hudGlass=group(cabin,0,.004,-1.022);hudGlass.rotation.x=-.16;
-flat(hudGlass,new T.MeshStandardMaterial({color:0x256858,metalness:.32,roughness:.18,transparent:true,opacity:.185,depthWrite:false,side:T.DoubleSide}),0,0,0,.51,.273);
-const sym=flat(hudGlass,new T.MeshBasicMaterial({map:hTex,transparent:true,depthWrite:false,toneMapped:false}),0,0,.002,.51,.273);
-sym.renderOrder=9;sym.material.color.setRGB(1,1.23,1);
-for(let side of [-1,1]){
- let x=side*.253;
- strut(hudGlass,edge,[x,-.145,0],[x,.112,0],.004,.002);
- strut(hudGlass,graphite,[x,-.156,.042],[x,-.068,.002],.014,.008);
- strut(hudGlass,boltColor,[x,-.11,.015],[x,-.11,.031],.006)
-}
+const {root:hudGlass,image:sym,update:updateHud}=buildHud(hTex);
 atlas.needsUpdate=true;
 const ray=new T.Raycaster(),ndc=new T.Vector2(),intersections=[];
 function pick3D(x,y){
@@ -455,7 +446,7 @@ function refreshDisplays(){
  if(!sym.visible||!screenFrustum.intersectsObject(sym))return;
  c=hTex.image.getContext('2d');c.save();c.setTransform(2,0,0,2,768,410);c.clearRect(-384,-205,768,410);
  const mode=hudProfile(),lift=mode==='VTOL',landing=mode==='LANDING';
- const green='#87ffad',ink='#021508',groundHeight=Math.max(0,Math.round(s.y-s.floor));
+ const green='#87ffad',groundHeight=Math.max(0,Math.round(s.y-s.floor));
  c.lineJoin=c.lineCap='round';
  function read(t,x,y,size,color=green,width=200){
   c.font='bold '+size+'px '+mono;c.textAlign='center';c.textBaseline='middle';
@@ -465,24 +456,6 @@ function refreshDisplays(){
  function stroke(x,y,a,b,w=3){
   line(x,y,a,b,'#001e108f',w+3);line(x,y,a,b,green,w)
  }
- // Keep the flight path marker at the same optical position when scaling the glass.
- const scale=s.hudSize/140,offset=hudGlass.position.y*410/(.273*hudGlass.scale.y*Math.cos(.16));
- const center=clamp(offset,-30,82);
- c.save();c.beginPath();c.rect(-169,-113,338,219);c.clip();c.translate(0,center);c.rotate(s.bank);
- const spacing=1040/scale;
- for(let i=-18;i<=18;i++){
-  const y=(s.pitch-i*5*rad)*spacing;
-  if(Math.abs(y)>237)continue;
-  c.setLineDash(i<0?[12,9]:[]);
-  for(const side of [-1,1])stroke(side*47,y,side*(i?104:158),y,i?2:4);
-  c.setLineDash([]);
-  if(i)read(i*5,134,y,25)
- }
- c.restore();
- const x=clamp((lift?s.drift*8:-s.slip*1040)/scale,-127,127);
- const y=clamp(center+(lift?-s.travel*7:s.alpha*1040)/scale,-88,88);
- arc(x,y,13,ink,0,7,7);arc(x,y,13,green,0,7,3);
- stroke(x-36,y,x-13,y);stroke(x+13,y,x+36,y);stroke(x,y-14,x,y-27);
  const hdg=heading(),bearing=a=>String((a+360)%360).padStart(3,'0');
  for(let i=-4;i<=4;i++){
   let d=10*Math.round(hdg/10)+10*i,u=(d-hdg)*9;
@@ -491,16 +464,16 @@ function refreshDisplays(){
  }
  box2(-57,-194,114,58,'#03150eba',3,green,3);read(bearing(hdg),0,-163,42);
  for(let side of [-1,1]){
-  const x=side*276;
-  box2(x-99,-44,198,85,'#051b12ac',4,green,3);
-  read(s.hover?(side<0?Math.hypot(s.velocity.x,s.velocity.z):Math.max(0,s.y-s.floor)).toFixed(1):side<0?knots():feet(),x,1,58,green,187);
+  const x=side*264;
+  box2(x-97,-44,194,85,'#051b12ac',4,green,3);
+  read(s.hover?(side<0?Math.hypot(s.velocity.x,s.velocity.z):Math.max(0,s.y-s.floor)).toFixed(1):side<0?knots():feet(),x,1,58,green,183);
   read(s.hover?(side<0?'M/S':'AGL M'):side<0?'KTS':'FT',x,-77,32);
   read(side<0?'THR '+pct(s.thrust):s.vy.toFixed(1)+' M/S',x,81,33,green,207)
  }
- read(lift?'VEC '+Math.round(s.vector*90)+'°':landing?'GEAR '+gearState():'G '+s.load.toFixed(1),-264,157,36);
- read('AGL '+groundHeight+' M',256,157,34,green,238);
+ read(lift?'VEC '+Math.round(s.vector*90)+'°':landing?'GEAR '+gearState():'G '+s.load.toFixed(1),-254,151,36);
+ read('AGL '+groundHeight+' M',252,151,34,green,228);
  const note=s.stall?'STALL':s.hover?holdMode():s.brake?'PARK':s.mach>.84?'M '+s.mach.toFixed(2):s.hold?'ALT HOLD':burn>.1?'A/B':lift&&vectorState()||mode;
- read(note,0,157,34,s.stall?amber:green,163);
+ read(note,0,151,34,s.stall?amber:green,163);
  c.restore();hTex.needsUpdate=true;c=saved
 }
 // The world matrices of moving components remain the source of each instance pose.
@@ -710,10 +683,7 @@ function updateCabin(dt){
  updateLighting();sideDecks.update();
  plexi.opacity=.049+s.fog;
  cabinSun.position.copy(sunDir).applyQuaternion(tmpQ.copy(s.orientation).invert());
- sym.visible=!!(s.live&&s.boot>2.52&&s.hud);sym.material.opacity=s.hudBright*(s.hudAuto?1-.3*weather.dark:1);
- const glassScale=s.hudSize/100;
- hudGlass.scale.set(glassScale,glassScale,1);
- hudGlass.position.y=.134*(glassScale-1)-.002;
+ sym.visible=!!(s.live&&s.boot>2.52&&s.hud);updateHud();
  throttle.position.z=-.106-s.power*.265;throttle.rotation.x=-.12*s.power;
  stick.rotation.x=s.pitchInput*.32;stick.rotation.z=-s.rollInput*.36;
  const test=s.live&&s.test>s.time,sweep=test?Math.sin(PI*(s.test-s.time)/2.6):s.boot>0&&s.boot<2.5?Math.sin(PI*s.boot/2.5):0;

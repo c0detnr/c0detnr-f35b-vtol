@@ -116,8 +116,7 @@ const menu=(()=>{
   current='';pane.hidden=mode==='main';pane.replaceChildren();
   if(pane.hidden)return;
   pane.className='menu-pane menu-report';pane.ariaLabel='Flight report';
-  if(s.crash)pane.append(el('h2',{textContent:s.crash}));
-  pane.append(el('dl',{},...flightReport().flatMap(([k,v])=>[el('dt',{textContent:k}),el('dd',{textContent:v})])))
+  pane.append(el('div',{},...s.crash?[el('h2',{textContent:s.crash})]:[],el('dl',{},...flightReport().flatMap(([k,v])=>[el('dt',{textContent:k}),el('dd',{textContent:v})]))))
  }
  function back(){
   if(helpOnly){close();return}

@@ -11,18 +11,18 @@ const flightStarts=[
  ['formation','F-16 Flight','AIR','A Turkish F-16 is holding station off your left wing.','1,558 ft, 408 kt, heading 000','Lead the pair north over the islands. Fly smoothly.'],
  ['runway','Körfez Airport','AIR','The runway is straight ahead and free of traffic.','705 ft, 408 kt, heading 000','Make a low pass, or slow down, turn back and land.'],
  ['rift','Red Strait','AIR','You are low over the water between cliffs. A bridge spans the strait ahead.','341 ft, 408 kt, heading 000','Pass under the bridge, then climb clear of the walls.'],
- ['ember','Ember Island','AIR','A dead volcano rises ahead, with a lake inside the crater.','6,464 ft, 408 kt, heading 000','Cross the rim and circle the lake.'],
- ['snow','Highlands','AIR','Snow covers the northern mountains. The terrain ahead keeps rising.','2,034 ft, 408 kt, heading 000','Follow the valleys north. Watch your height above ground.'],
+ ['ember','Ember Island','AIR','A volcano rises ahead, still smoking, with a lake in its crater.','6,464 ft, 408 kt, heading 000','Cross the rim and circle the crater.'],
+ ['snow','Highlands','AIR','Snow country, far north of the Ford. A lake and a town lie ahead.','2,034 ft, 408 kt, heading 000','Cross the lake to the town. Watch your height above the ground.'],
  ['high','High Altitude','AIR','You are above the weather in thin air. The aircraft answers slowly here.','34,779 ft, 593 kt, heading 000','Hold speed and level flight, then plan your descent.'],
 ].map(([id,name,kind,situation,position,task])=>({id,name,kind,situation,position,task}));
 const skies={AUTO:'Auto',PINK:'Dawn',DAY:'Day',SUNSET:'Dusk',NIGHT:'Night'},flightTimes=['DAY','AUTO','NIGHT'],flightFailures=['OFF','LOW','MEDIUM','HIGH'];
 const flightAssists=[
- ['assist','Assist','Holds the flight path and coordinates turns'],
- ['level','Level','Stick sets the bank, release to level. Needs Assist'],
- ['damper','Damp','Steadies the nose and stops rolls sooner'],
- ['takeoff','T/O','Raises the nose at takeoff speed. Needs Assist'],
- ['guide','Guide','Lights the next start switch and points to the pad'],
- ['parkAuto','Auto brake','Sets the parking brake on touchdown'],
+ ['assist','Assist','Holds the path and coordinates turns'],
+ ['level','Level','Levels the wings, needs Assist'],
+ ['damper','Damp','Steadies the nose, stops rolls sooner'],
+ ['takeoff','T/O','Lifts the nose at speed, needs Assist'],
+ ['guide','Guide','Marks the next start switch and the pad'],
+ ['parkAuto','Auto brake','Parking brake on at touchdown'],
 ];
 // Set to true once failures happen in flight. Until then New Flight does not offer them.
 const failuresReady=false;

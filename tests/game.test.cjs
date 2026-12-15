@@ -5,6 +5,11 @@ function aim(o){
  return {clientX:(pos.x+1)*W/2,clientY:(1-pos.y)*H/2,button:0,pointerId:1}
 }
 const assists=on=>Object.assign(s,{assist:on,level:on,damper:on,takeoff:on,parkAuto:on});
+function holdR(){
+ onkeydown({code:'KeyR',preventDefault:noop});
+ for(let i=0;i<5;i++)frame(last+220);
+ onkeyup({code:'KeyR'})
+}
 setImmediate(async()=>{
  checkFreeFlight();
  checkPulse();
@@ -469,7 +474,7 @@ function checkHealth(){
  console.log('PASS independent alerts, priority, same event escalation and recurrence');
  s.health.bus=.55;viewPreset(5);s.mouse=true;
  let prevented=false;
- const sys=()=>window.onkeydown({code:'F5',preventDefault(){prevented=true}});
+ const sys=()=>window.onkeydown({code:'KeyI',shiftKey:true,preventDefault(){prevented=true}});
  sys();render3d(s,1);draw();
  assert(prevented&&reading&&focusedPane===2&&!flyingMouse());
  assert.equal(s.pages[2],7);assert.equal(s.health.screen,'ALERTS');
@@ -673,7 +678,7 @@ function checkFreeFlight(){
   key('KeyH');assert.equal(s.instruments,1);
   key('KeyH');assert.equal(s.instruments,0);
  }
- spawn();key('KeyR');spawn();key('KeyR');
+ spawn();holdR();spawn();holdR();
  const angles=[];
  for(const rate of [30,60,144]){
   action('reset');render3d(s,.016);
@@ -696,6 +701,6 @@ function checkFreeFlight(){
  action('reset');
  worldAtlasV5.start(s,'road');key('KeyL');assert(s.hold);
  keys.ArrowDown=true;advanceClock(.2);assert(!s.hold);
- key('KeyR');
+ holdR();
  console.log('PASS cold spawn and restart, yoke travel, head tracking, exterior HUD, altitude override')
 }

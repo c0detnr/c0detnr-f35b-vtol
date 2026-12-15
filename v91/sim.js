@@ -161,8 +161,8 @@ function step(){
  if(s.crash)return ['reset','Flight ended • R to restart'];
  if(s.stall)return ['','STALL  /  LOW AIRSPEED'];
  if(s.health.service)return ['','Crew working  /  Keep brake on and power idle'];
- if(s.ground&&s.health.engine>=1)return ['','F6   Ground crew required'];
- if(s.ground&&s.health.active.some(a=>a.level>0)&&parked())return ['','F5   Inspect systems    /    F6   Ground crew'];
+ if(s.ground&&s.health.engine>=1)return ['','SHIFT + G   Ground crew required'];
+ if(s.ground&&s.health.active.some(a=>a.level>0)&&parked())return ['','SHIFT + I   Inspect systems    /    SHIFT + G   Ground crew'];
  if(!s.engine||s.rpm<.97){
   for(let i=0;i<7;i++){
    const [k,l,ok]=checklist[i];if(ok())continue;

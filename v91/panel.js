@@ -393,7 +393,7 @@ function flightOverlay(){
  function ringAt(x,y,r,a=0,b=2*PI){arc(x,y,r,ink,a,b,2.7);arc(x,y,r,green,a,b,1.25)}
  const pad=n=>String(n).padStart(3,'0');
  const alarm=nextAlarm(),toast=performance.now()<until;
- const note=alarm?alarm.id:toast?msg:s.quick?'AUTO START':!s.engine&&s.guide?'K  QUICK START':'';
+ const note=alarm?alarm.id:toast?msg:s.quick?'AUTO START':'';
  const top=note?-168:-132;box2(-140,top,280,118-top,'#03140f70');
  if(note)label(note.toUpperCase(),-128,-151,14,'left');
  const mode=s.hover?'HOV':s.ground?s.brake?'PARK':'TAXI':vectorState()||'FLY',gear=gearState();
@@ -590,8 +590,8 @@ const desk=(()=>{
      key('desk:home','FLIGHT SELECT',0,576,289,46);key('reset','RESET TO DECK',304,576,289,46)
     }
    }else if(current==='Controls'){
-    const rows=[['K  /  9','Quick start  /  engine console'],['M  /  TAB','Mouse flight  /  hold to interact'],['RMB  /  MMB','Free look  /  focus or centre'],['1 – 4  /  C','Cameras  /  cockpit or exterior'],['SHIFT + 2, 3, 4, 8','Landing, screens, utilities, pilot'],['W S  /  A D','Thrust or hover height  /  yaw'],['V  /  PG UP · DN','Vector preset  /  adjust 5°'],['H  /  SHIFT H','Outside HUD  /  hover hold'],['ARROWS  /  MOUSE','Steer or translate in hover'],['G  /  [ ]  /  X','Gear  /  flaps  /  speed brake'],['P  /  SPACE  /  L','Park  /  brakes  /  altitude hold'],['O  /  B  /  E','Canopy  /  battery  /  engine'],['F  /  F2  /  F3','UI  /  performance  /  map'],['0  /  N  /  R','Radio  /  next ship  /  deck reset'],['F5  /  ENTER  /  F6','Systems  /  acknowledge  /  ground crew'],['SHIFT RMB / WHEEL','Lean  /  depth     ALT wheel  /  tilt'],['M + LEFT CLICK','Centre stick in mouse flight']];
-    rows.forEach(([k,l],i)=>{digits(k,0,226+i*25,16,ice,'left');text(l,239,226+i*25,17,lite,'left',500)})
+    const half=Math.ceil(keyTable.length/2);
+    keyTable.forEach((row,i)=>{const x=i<half?0:430,y=226+i%half*17;digits(row.label,x,y,13,ice,'left');text(row.description,x+165,y,14,lite,'left',500)})
    }else{
     const setting=current==='Interface';
     const entries=setting?[
@@ -623,12 +623,9 @@ const desk=(()=>{
 
 function overlays(){
  c.save();c.scale(U,U);const w=W/U,h=H/U;
- if(!pause&&!help&&!s.crash&&!s.cam&&(performance.now()<until||s.guide&&view===1&&Math.abs(actualX)<.3&&Math.abs(actualY)<.22&&!reading&&!inspection)){
-  const toast=performance.now()<until;
-  if(toast||!s.engine){
-   c.shadowColor='#00150b';c.shadowBlur=4;
-   digits(toast?msg:s.quick?'AUTO START':'K   QUICK START     /     F1   CONTROLS',w/2,toast?36:h*.685,16,'#92ffb9');
-  }
+ if(!pause&&!help&&!s.crash&&!s.cam&&performance.now()<until){
+  c.shadowColor='#00150b';c.shadowBlur=4;
+  digits(msg,w/2,36,16,'#92ffb9');
  }
  if(help||pause||s.crash)desk.render(w,h);
  c.restore()

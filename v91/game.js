@@ -128,7 +128,7 @@ function applyWorldScale(){
  renderer.setPixelRatio(Math.min(devicePixelRatio,[1,1.15,1.55][s.quality],cap)*currentScale)
 }
 function resize(){
- economy=s.quality===0;const dpr=Math.min(devicePixelRatio,[1,1.28,1.6][s.quality]);W=ui.width=Math.round(innerWidth*dpr);H=ui.height=Math.round(innerHeight*dpr);
+ economy=s.quality===0;const dpr=devicePixelRatio;W=ui.width=Math.round(innerWidth*dpr);H=ui.height=Math.round(innerHeight*dpr);
  U=Math.min(W/1300,H/845);
  head.aspect=camera.aspect=W/H;head.updateProjectionMatrix();camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight,false);applyWorldScale()
@@ -1024,6 +1024,7 @@ function frame(now){
  if(audio)audio.tick(!pause&&!help&&!s.crash);
  radio.syncPause();
  radio.updateAudio();
+ if(menu.open){requestAnimationFrame(frame);return}
  render3d(s,dt);draw();holdReset(Math.min(elapsed,.25));flightPerf.end();performanceOverlay(now);requestAnimationFrame(frame)
 }
 // shortcut: wraps the world starts from here, call trimStart() at the end of start() in world.js when that file is next edited.

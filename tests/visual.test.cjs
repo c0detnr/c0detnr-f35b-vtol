@@ -33,7 +33,7 @@ test('gear indicator follows the legs, not the lever',()=>{
  advanceClock(4);assert(overlay().words.includes('GEAR DN'))
 });
 test('mode indicator follows the nozzle, not the selection',()=>{
- airborne();assert(s.hover&&overlay().words.includes('HOV'));
+ airborne();action('hover');assert(s.hover&&overlay().words.includes('HOV'));
  selectVector(0);advanceClock(.1);assert(overlay().words.includes('TRANS'));
  advanceClock(8);assert.equal(s.vector,0);assert(overlay().words.includes('FLY'));
  selectVector(45);assert(overlay().words.includes('TRANS')&&!overlay().words.includes('VTOL'));
@@ -44,7 +44,7 @@ test('exterior HUD keeps its size at every quality level and pixel ratio',()=>{
  for(const [w,h] of [[1280,720],[1920,1080]]){
   const sizes=[];Object.assign(global,{innerWidth:w,innerHeight:h});
   for(const dpr of [1,1.5,2])for(const quality of [0,1,2]){
-   global.devicePixelRatio=dpr;s.quality=quality;resize();sizes.push(overlay().size)
+   global.devicePixelRatio=dpr;s.quality=quality;resize();assert.equal(W,Math.round(w*dpr));sizes.push(overlay().size)
   }
   assert(Math.max(...sizes)-Math.min(...sizes)<.005,w+': '+sizes)
  }

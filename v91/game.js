@@ -121,7 +121,7 @@ function viewPreset(n){
  if(n===6){orbit=2.27;elev=.325;distance=17.6}
  if(n===7){orbit=.38;elev=.12;distance=5.95}
  if(n===10){orbit=2.18;elev=1.17;distance=4.9}
- if(n===15){orbit=2.27;elev=.48;distance=1.93}
+ if(n===15){orbit=2.27;elev=-.3;distance=1.93}
  if(n===14){orbit=PI-.06;elev=-.55;distance=1.98}
  if(n===13){orbit=1.16;elev=-.38;distance=6.9}
  if(n===8){lookY=-.933;zoom=72}
@@ -557,7 +557,7 @@ function render3d(s,dt){
    camera.lookAt(viewOffset.set(-.5,.42,-1.45).applyQuaternion(s.orientation).add(p));
    camera.rotateY(-orbit);camera.rotateX(-elev);camera.up.set(0,1,0)
   }else if(view===14||view===15){
-   const target=view===14?viewOffset.set(0,-1.13,-1.34):viewOffset.set(-1.22,.54,-2.75);
+   const target=view===14?viewOffset.set(0,-1.13,-1.34):viewOffset.set(0,-1.2,.3);
    target.applyQuaternion(s.orientation).add(p);
    camera.position.set(-L*Math.sin(orbit),distance*Math.sin(elev),L*Math.cos(orbit)).applyQuaternion(s.orientation).add(target);
    camera.position.y=Math.max(s.floor+.105,camera.position.y);

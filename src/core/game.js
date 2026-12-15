@@ -4,17 +4,62 @@ let actualX=0,actualY=0,actualZoom=72,lastView=-1;
 inspectionAreas.set(dash,[.41,.59]);inspectionAreas.set(throttle,[.38,.46]);inspectionAreas.set(stick,[.4,.46]);
 const knobs={lightMode:'lightMode',panelLevel:'panelLevel',floodLevel:'floodLevel',brightness:'brightness',mapScale:'range',volume:'volume',hudBright:'hudBright'};
 // A temporary inspection remembers the exact head angle, zoom and input mode.
-let focusedPane=-1,focusWeight=0,reading=null,inspection=null,rightClick=null,stickGuard=false;
-const focusEye=vec();
+let focusedPane=-1,focusWeight=0,reading=null,inspection=null,rightClick=null;
+const focusEye=vec(),leanOffset=vec();
+let headRoll=0,manualLook=false;
+// Closed-form critically damped motion. Keeping head velocity across pointer
+// events avoids a sudden start or a change in speed when crossing a switch.
+const headSpeed=new T.Vector2();
+function followPointer(e){
+ if(view!==1||!s.lookFollow||s.mouse||inspection||reading||optics.full||s.crash||e.buttons||keys.KeyZ)return;
+ const x=pointer.x/W*2-1,y=pointer.y/H*2-1;
+ if(manualLook&&Math.hypot(x,y)>.16)return;
+ manualLook=false;
+ const axis=v=>{
+  const t=clamp((Math.abs(v)-.085)/.915);
+  return Math.sign(v)*t*(.38+.62*t*t)
+ };
+ lookX=axis(x)*1.07;lookY=-axis(y)*(y>0?.91:1.17)
+}
+function easeHead(dt,blend){
+ if(view!==1||manualLook||s.mouse||reading||inspection||!s.lookFollow||!cfg.cameraSmoothing||dt>=.5){
+  headSpeed.set(0,0);
+  actualX=mix(actualX,lookX,blend);actualY=mix(actualY,lookY,blend);
+  return
+ }
+ const rate=15,decay=Math.exp(-rate*dt);
+ const dx=actualX-lookX,dy=actualY-lookY;
+ const vx=headSpeed.x+rate*dx,vy=headSpeed.y+rate*dy;
+ actualX=lookX+(dx+vx*dt)*decay;
+ actualY=lookY+(dy+vy*dt)*decay;
+ headSpeed.x=(headSpeed.x-rate*vx*dt)*decay;
+ headSpeed.y=(headSpeed.y-rate*vy*dt)*decay
+}
 function saveCamera(){
- return {view,lookX,lookY,zoom,distance,orbit,elev,focusedPane,reading,eye:focusEye.clone(),shotStart}
+ return {view,lookX,lookY,zoom,distance,orbit,elev,focusedPane,reading,eye:focusEye.clone(),offset:leanOffset.clone(),headRoll,manualLook,shotStart}
 }
 function restoreCamera(prev){
  viewPreset(prev.view);
- ({lookX,lookY,zoom,distance,orbit,elev,focusedPane,reading,shotStart}=prev);
+ ({lookX,lookY,zoom,distance,orbit,elev,focusedPane,reading,headRoll,manualLook,shotStart}=prev);leanOffset.copy(prev.offset);
  focusEye.copy(prev.eye);drag='';neutralStick()
 }
-function neutralStick(){s.stickX=s.stickY=0;stickGuard=s.mouse}
+function neutralStick(){s.stickX=s.stickY=0}
+function stickActive(){return flyingMouse()&&!pause&&!help&&!s.crash&&!pulseGame.active}
+// Relative motion starts wherever the cursor is. Pointer lock removes screen edges
+// when supported. Ordinary pointer events remain usable in embedded browsers.
+function syncFlightPointer(capture=false){
+ if(!stickActive()){
+  if(document.pointerLockElement===ui)document.exitPointerLock();
+ }else if(capture&&document.pointerLockElement!==ui&&ui.requestPointerLock){
+  try{ui.requestPointerLock()?.catch(()=>{})}catch{}
+ }
+}
+document.onpointerlockchange=()=>syncFlightPointer();
+function moveStick(dx,dy){
+ const gain=s.sensitivity/(innerHeight*.28);
+ s.stickX=clamp(s.stickX+dx*gain,-1,1);
+ s.stickY=clamp(s.stickY+dy*gain*(s.invert?-1:1),-1,1)
+}
 function flyingMouse(){return s.mouse&&!inspection&&!reading&&!optics.full}
 function inspect(on){
  if(on&&!inspection&&!pause&&!help&&!s.crash){
@@ -39,7 +84,7 @@ function focusAt(x,y){
  const hit=ray.intersectObjects([screenPlane,...clickable.filter(o=>o!==screenPlane),...inspectionAreas.keys()],false)[0];
  if(hit?.object===screenPlane){focusDisplay(Math.min(2,Math.floor(hit.uv.x*3)));return}
  if(reading){closeFocus();return}
- if(!hit)return;
+ if(!hit){viewPreset(1);return}
  let panel=hit.object;
  while(panel&&!inspectionAreas.has(panel))panel=panel.parent;
  if(!panel)return;
@@ -58,12 +103,12 @@ function viewPreset(n){
  }
  focusedPane=-1;reading=null;
  if(outside||s.cam){lastView=-1;focusWeight=0}
+ headSpeed.set(0,0);manualLook=false;leanOffset.set(0,0,0);headRoll=0;
  lastDisplay=-1;view=n;s.cam=outside;lookX=lookY=0;zoom=s.fov;
  if(n===2||n===4){lookX=n===2?-.71:.71;lookY=-.236;zoom=43}
  if(n===3){lookY=-.265;zoom=Math.max(43,2*Math.atan(.527/Math.max(.65,head.aspect))/rad)}
  if(n===5){
-  const hook=s.sortie?.id==='hook';
-  orbit=0;elev=hook?.68:.21;distance=hook?46:18
+  orbit=0;elev=.21;distance=18
  }
  if(n===11||n===12){orbit=elev=0;distance=n===11?64:20;shotStart=s.time}
  if(n===6){orbit=2.27;elev=.325;distance=17.6}
@@ -332,12 +377,11 @@ const optics=(()=>{
    if(pulseGame.active){
     const entry=arcadeEntry;arcadeEntry=null;pulseGame.stop();keys={};hits=[];
     expand(entry.full);lastFrame=-Infinity;
-    if(entry.menu){action('reset');desk.handle('board')}
+    if(entry.menu){action('reset');desk.handle('home')}
     return
    }
-   if(help||s.crash||s.sortie?.done||pause&&!desk.home)return;
+   if(help||s.crash||pause&&!desk.home)return;
    const menu=desk.home;
-   if(menu&&s.sortie)return;
    if(menu){action('reset');worldAtlasV5.start(s,'isles');s.display=true}
    if(!available()||s.boot<2.5){say('PULSE   /   CHECK AVIONICS');return}
    arcadeEntry={menu,full};keys={};hits=[];drag='';pulseGame.start();expand(true);
@@ -465,8 +509,9 @@ let shotStart=0;
 function render3d(s,dt){
  updateAirframe(s,dt);optics.update(dt);updateEffects(dt);stores.update();let p=aircraft.position;
  const changed=lastView!==view;
- const blend=lastView===-1||!cfg.cameraSmoothing?1:1-Math.exp(-dt*16);lastView=view;
- actualX=mix(actualX,lookX,blend);actualY=mix(actualY,lookY,blend);actualZoom=mix(actualZoom,zoom,blend);
+ const blend=lastView===-1||!cfg.cameraSmoothing?1:1-Math.exp(-dt*(view===1&&!manualLook&&!s.mouse&&!reading?9:16));lastView=view;
+ if(changed&&blend===1){actualX=lookX;actualY=lookY;headSpeed.set(0,0)}else easeHead(dt,blend);
+ actualZoom=mix(actualZoom,zoom,blend);
  const optical=keys.KeyZ&&!help&&!pause? .55:1;
  const flyingView=(view===1||view===5)&&!reading&&!inspection&&optical===1;
  const motion=flyingView&&s.motion;
@@ -476,7 +521,7 @@ function render3d(s,dt){
  // Incommensurate frequencies avoid the look of a repeating shake loop.
  const t=s.time,runway=s.ground?clamp(Math.abs(s.travel)/52):0;
  const amplitude=motion?(.00032*s.rpm+.00135*speedMix+.0019*runway+(s.stall?.005:0)+.00095*s.impact):0;
- const stability=s.sortie?.id==='refuel'?.12:s.floor<=.1?.24:1;
+ const stability=s.floor<=.1?.24:1;
  const jitter=(amplitude+(s.hover&&motion?.00045:0)+(motion?stores.shake:0))*stability*(.61*Math.sin(46*t)+.27*Math.sin(67.3*t)+.12*Math.sin(29.7*t));
  let fov=Math.round(mix(camera.fov,baseFov*optical,changed?1:blend)*100)/100;
  if(camera.fov!==fov){head.fov=camera.fov=fov;camera.updateProjectionMatrix();head.updateProjectionMatrix()}
@@ -545,13 +590,20 @@ function render3d(s,dt){
   const heave=motion?jitter-s.headG*.0055-.105*Math.max(0,s.compression-.043):0;
   eye.set(Math.sin(actualX)*(.072+lean)+(motion?s.headSide:0),heave,
    -.036*(1-Math.cos(actualX))-(view===3?.108:0)+(motion?.013*s.thrust:0));
+  if(view===1&&!reading){
+   const turn=smooth(clamp((Math.abs(actualX)-.6)/1.5));
+   eye.x+=Math.sign(actualX)*turn*.161;
+   eye.z-=.052*turn;
+   eye.y+=.108*turn;
+   eye.add(leanOffset)
+  }
   if(view===8){eye.z-=.098;eye.y+=.068}
   if(view===9||view===0){eye.x+=Math.sin(actualX)*.215;eye.y+=.135;eye.z+=.067}
   focusWeight=mix(focusWeight,reading?1:0,blend);
   eye.lerp(focusEye,focusWeight);
   head.position.copy(eye);
   const nod=motion?jitter*.49-.0031*s.springV-.0014*s.headG:0;
-  head.rotation.set(-.259+actualY+nod,-actualX,motion?s.headSide*.32:0,'YXZ');
+  head.rotation.set(-.259+actualY+nod,-actualX,(motion?s.headSide*.32:0)+(view===1&&!reading?headRoll:0),'YXZ');
   camera.position.copy(eye).add(viewOffset.set(0,1.585,-3.89).add(CREW)).applyQuaternion(s.orientation).add(p);
   camera.quaternion.copy(s.orientation).multiply(head.quaternion);
   updateCabin(dt)
@@ -566,7 +618,7 @@ function render3d(s,dt){
  }
  ford.update();
  sun.castShadow=!economy&&s.cam;exhaustFX();vapour.update();
- renderer.info.reset();renderer.clear();missionScene();worldAtlasV5.render(s);
+ renderer.info.reset();renderer.clear();formationScene();worldAtlasV5.render(s);
  if(optics.full)optics.renderFull();
  else if(!s.cam){renderer.clearDepth();renderer.render(cabin,head)}
 }
@@ -783,11 +835,12 @@ function run(k,touchInput=false,hit=null){
  lastPress=k;pressEnd=performance.now()+155;lastDisplay=-1;if(k.startsWith('rd:'))sound(touchInput?'page:touch':'button');
  if(k==='preview'||k==='flares')sound();
  action(k);
+ syncFlightPointer(['mouse','pause','help','status'].includes(k));
  if(k==='pause'||k==='help'||k==='reset'||k.startsWith('desk:'))radio.syncPause();
  if(k!=='preview'&&k!=='flares'&&!k.startsWith('rd:'))sound(touchInput?'page:touch':k);
  if(k.startsWith('adj:'))showDial(k.split(':')[1]);else if(k.startsWith('angle')||k.startsWith('flap'))showDial(k)
 }
-const bindings={Enter:'ack',F5:'status',F6:'service',PageUp:'angleUp',PageDown:'angleDn',BracketLeft:'flapUp',BracketRight:'flapDn',F4:'eo:toggle',Home:'eo:home',F3:'miniNav',KeyI:'stores',KeyU:'bay',KeyT:'training',KeyY:'preview',KeyJ:'view10',F2:'performance',KeyQ:'quality',KeyM:'mouse',KeyC:'cam',KeyK:'quick',KeyO:'open',KeyB:'bat',KeyE:'engine',KeyP:'brake',KeyV:'vtol',KeyH:'hover',KeyL:'hold',KeyG:'down',KeyX:'airbrake',KeyN:'target',KeyR:'reset',Slash:'help',F1:'help',Escape:'pause',KeyF:'clean'};
+const bindings={Enter:'ack',F5:'status',F6:'service',PageUp:'angleUp',PageDown:'angleDn',BracketLeft:'flapUp',BracketRight:'flapDn',F4:'eo:toggle',Home:'eo:home',F3:'map',KeyI:'stores',KeyU:'bay',KeyT:'training',KeyY:'preview',KeyJ:'view10',F2:'performance',KeyQ:'quality',KeyM:'mouse',KeyC:'cam',KeyK:'quick',KeyO:'open',KeyB:'bat',KeyE:'engine',KeyP:'brake',KeyV:'vtol',KeyH:'hover',KeyL:'hold',KeyG:'down',KeyX:'airbrake',KeyN:'target',KeyR:'reset',Slash:'help',F1:'help',Escape:'pause',KeyF:'clean'};
 for(let i=0;i<=9;i++)bindings['Digit'+i]='view'+i;
 Object.assign(bindings,{Digit2:'view5',Digit3:'view11',Digit4:'view12',Digit5:'view6',Digit6:'view13',Digit8:'view10'});
 const shiftBindings={KeyF:'flares',Digit5:'view15',KeyT:'previousStore',Digit2:'view2',Digit3:'view3',Digit4:'view4',Digit6:'view14',Digit8:'view8'};
@@ -802,34 +855,17 @@ window.onkeydown=e=>{
  if(e.code==='F9'&&!help&&(!pause||desk.home)){
   e.preventDefault();if(!e.repeat)optics.command('arcade');return
  }
- if(!pause&&!help&&!s.crash&&!optics.full&&s.sortie?.id==='refuel'&&['Space','F8'].includes(e.code)){
-  e.preventDefault();
-  if(!e.repeat){
-   if(e.code==='Space')operations.probe();
-   else operations.refuelView(s.sortie.detail=!s.sortie.detail)
-  }
-  return
- }
- if(e.code==='F10'&&s.engine&&!pause&&!help&&!s.crash&&!s.sortie&&!optics.full){
-  e.preventDefault();if(!e.repeat){desk.handle('board');desk.handle('pick-refuel')}return
- }
- if(e.code==='F8'&&['signal','hook'].includes(s.sortie?.id)&&!pause&&!help&&!s.crash&&!optics.full){
-  e.preventDefault();
-  if(!e.repeat)run(view===16?'view5':'view16');
-  return
- }
- if(e.code==='F5'||e.code==='F6'||s.sortie&&e.code==='F7')e.preventDefault();
- if(!e.repeat&&e.code==='F7'&&s.sortie&&!desk.home&&!s.sortie.done&&!s.crash){
-  e.preventDefault();desk.handle('Flight');help=false;run('pause');return
+ if(e.code==='F5'||e.code==='F6')e.preventDefault();
+ if(e.code==='KeyH'&&s.cam&&!e.shiftKey&&!pause&&!help&&!optics.full){
+  if(!e.repeat)adjust('instruments',1);return
  }
  if(optics.full&&!pause&&!help){
   if(e.code==='Escape'){e.preventDefault();if(!e.repeat)run('eo:full');return}
   if(e.code==='Tab'){e.preventDefault();return}
   if(!['F4','F1','F2','Home','KeyQ','Slash','KeyR'].includes(e.code)&&e.code in bindings)return
  }
- if(!e.repeat&&e.code==='Space'&&s.sortie?.id==='blackout')operations.pulse();
  if(!e.repeat&&desk.home&&!help&&e.code==='Enter'){run('desk:launch');return}
- if(e.code==='Tab'&&!pause&&!help&&!s.crash){e.preventDefault();if(!e.repeat)inspect(true);return}
+ if(e.code==='Tab'&&!pause&&!help&&!s.crash){e.preventDefault();if(!e.repeat){inspect(true);syncFlightPointer()}return}
  if(e.code in bindings||e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
  if(e.code==='KeyY'&&(pause||help||inspection||reading||s.crash))return;
  if(!e.repeat||e.code==='PageUp'||e.code==='PageDown'){
@@ -838,8 +874,8 @@ window.onkeydown=e=>{
  }
  keys[e.code]=true
 };
-window.onkeyup=e=>{keys[e.code]=false;if(e.code==='Tab')inspect(false)};
-window.onblur=()=>{if(pulseGame.active)pulseGame.input('exit');inspect(false);neutralStick();rightClick=null;keys={};drag='';if((s.engine||s.quick)&&!help&&!s.crash)pause=true;radio.syncPause();if(audio)audio.tick(false)};
+window.onkeyup=e=>{keys[e.code]=false;if(e.code==='Tab'){inspect(false);syncFlightPointer(true)}};
+window.onblur=()=>{if(document.pointerLockElement===ui)document.exitPointerLock();if(pulseGame.active)pulseGame.input('exit');inspect(false);neutralStick();rightClick=null;keys={};drag='';if((s.engine||s.quick)&&!help&&!s.crash)pause=true;radio.syncPause();if(audio)audio.tick(false)};
 ui.oncontextmenu=e=>e.preventDefault();
 function coord(e){pointer={x:e.clientX*W/innerWidth,y:e.clientY*H/innerHeight}}
 ui.onpointerdown=e=>{
@@ -853,8 +889,13 @@ ui.onpointerdown=e=>{
   }
   return
  }
+ if(stickActive()&&e.button===0&&!drag){neutralStick();syncFlightPointer(true);return}
  if(optics.full&&e.button!==0){e.preventDefault();return}
- if(e.button===1){e.preventDefault();focusAt(pointer.x,pointer.y);return}
+ if(e.button===1){
+  e.preventDefault();
+  focusAt(pointer.x,pointer.y);syncFlightPointer(true);
+  return
+ }
  if(e.button===2&&!pause&&!help&&!s.crash){
   const now=performance.now();
   if(rightClick&&now-rightClick.time<350&&Math.hypot(pointer.x-rightClick.x,pointer.y-rightClick.y)<12*U){
@@ -875,6 +916,7 @@ ui.onpointerdown=e=>{
  }else if(e.button===0&&b?.k==='throttle'){drag='throttle';dragY=e.clientY;dragPower=s.power;sound()}
  else if(e.button===0&&b)run(b.k,b.touch,b);
  else if(!pause&&!help&&(e.button===2||s.cam&&!flyingMouse()))drag='look';
+ if(!s.cam&&view===1&&e.button===0&&b&&!reading&&!flyingMouse()){headSpeed.set(0,0);lookX=actualX;lookY=actualY}
  if(drag)ui.setPointerCapture(e.pointerId)
 };
 ui.onpointerup=()=>{
@@ -884,13 +926,13 @@ ui.onpointerup=()=>{
 };
 ui.onlostpointercapture=ui.onpointercancel=()=>{drag=''};
 ui.ondblclick=e=>{
- if(pulseGame.active||pause||help||s.crash)return;
+ if(stickActive()||pulseGame.active||pause||help||s.crash)return;
  coord(e);const b=pick(pointer.x,pointer.y);
  if(b?.k==='eo:pan')run('eo:full');
  else if(!b&&!optics.full)viewPreset(s.cam?5:1)
 };
 ui.onpointermove=e=>{
- coord(e);
+ const prev=pointer;coord(e);
  if(pause||help)return;
  if(drag==='eo:pan'){
   optics.pan(e.clientX-dragX,e.clientY-dragY);dragX=e.clientX;dragY=e.clientY
@@ -919,18 +961,24 @@ ui.onpointermove=e=>{
   if(s.engine){s.power=clamp(dragPower+(dragY-e.clientY)/235);s.hover=false;if(s.vtol)s.hold=false}
  }else if(drag){
   if(s.cam){orbit+=e.movementX*.007;elev=clamp(elev+e.movementY*.006,view===10?.33:-1.13,1.48)}
-  else{lookX=clamp(lookX+e.movementX*.0036*zoom/72,-2.58,2.58);lookY=clamp(lookY-e.movementY*.0036*zoom/72,-1.16,1.73)}
- }else if(flyingMouse()){
-  if(stickGuard){
-   if(Math.hypot(pointer.x-W/2,pointer.y-H*.45)>H*.115)return;
-   stickGuard=false
-  }
-  let axis=v=>{let a=clamp((Math.abs(v)-.063)/.937);return Math.sign(v)*(.42*a+.58*a*a)};
-  s.stickX=axis((pointer.x-W/2)*s.sensitivity/(H*.325));s.stickY=(s.invert?-1:1)*axis((pointer.y-H*.45)*s.sensitivity/(H*.325))
- }
+  else if(e.shiftKey&&view===1&&!reading){
+   leanOffset.x=clamp(leanOffset.x+e.movementX*.0007,-.11,.11);
+   leanOffset.y=clamp(leanOffset.y-e.movementY*.0007,-.055,.09)
+  }else{manualLook=true;lookX=clamp(lookX+e.movementX*.0036*zoom/72,-2.58,2.58);lookY=clamp(lookY-e.movementY*.0036*zoom/72,-1.16,1.73)}
+ }else if(stickActive()){
+  const locked=document.pointerLockElement===ui;
+  const dx=locked||prev.x<0?e.movementX||0:(pointer.x-prev.x)*innerWidth/W;
+  const dy=locked||prev.y<0?e.movementY||0:(pointer.y-prev.y)*innerHeight/H;
+  moveStick(dx,dy)
+ }else followPointer(e)
 };
 ui.onwheel=e=>{
  e.preventDefault();coord(e);if(pulseGame.active||help||pause||drag)return;
+ if(view===1&&!reading&&!optics.full&&(e.shiftKey||e.altKey)){
+  if(e.altKey)headRoll=clamp(headRoll+Math.sign(e.deltaY)*.04,-.32,.32);
+  else leanOffset.z=clamp(leanOffset.z+Math.sign(e.deltaY)*.018,-.145,.035);
+  return
+ }
  let k=pick(pointer.x,pointer.y)?.k;
  if(k==='eo:pan'||optics.full){optics.command(e.deltaY>0?'out':'in');return}
  if(k==='vectorDial')run(e.deltaY>0?'angleDn':'angleUp');
@@ -949,6 +997,7 @@ function advanceClock(dt){
  while(accumulator+1e-10>=1/120){simulate(1/120);accumulator-=1/120}
 }
 function frame(now){
+ if(document.pointerLockElement===ui&&!stickActive())syncFlightPointer();
  const elapsed=Math.max(0,(now-last)/1000);last=now;
  let dt=Math.min(elapsed,.25);
  if(pause||help||s.crash)dt=0;

@@ -12,7 +12,8 @@ const weather=(()=>{
  const night=preset(0,0x040c24,0x354973,0x35446c,0x081831,0x91bcff,0x779bde,[.18,.5,-1],.94,.72,1);
  const stops=[[0,night],[4,night],[6,pink],[10,day],[14,day],[18,sunset],[21,night],[24,night]];
  const modes={DAY:day,SUNSET:sunset,PINK:pink,NIGHT:night};
- let hour=cfg.startHour,mode=cfg.autoTimeCycle?'AUTO':'HOLD',rain=cfg.rainEnabled,wet=0;
+ const random=window.ASTRA_CONFIG?.randomWeather && !new URLSearchParams(location.search).has('start') && location.hash!=='#test';
+ let hour=random?Math.random()*24:cfg.startHour,mode=cfg.autoTimeCycle?'AUTO':'HOLD',rain=random?Math.random()<.3:cfg.rainEnabled,wet=0;
  const hemi=scene.children.find(o=>o.isHemisphereLight),inside=cabin.children.find(o=>o.isHemisphereLight);
  const water=uniforms,lightTint=new T.Color(),storm=rgb(0x8697aa);
  for(const k of ['sky','horizon','cloud','sea'])water[k]={value:day[k].clone()};

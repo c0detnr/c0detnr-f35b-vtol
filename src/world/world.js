@@ -243,7 +243,7 @@ const worldAtlasV5=(()=>{
   };
   worker.onerror=e=>{
     const error=document.querySelector('#error');
-    error.hidden=false;error.textContent='V8.9 · '+e.message;
+    error.hidden=false;error.textContent='V9.0 · '+e.message;
   };
   function stream(s){
     const quality=s.quality;
@@ -734,7 +734,7 @@ const hoverWash=(()=>{
   }
   function start(s,mode=params.get('start')||'road'){
     if(mode==='formation'){s.formation=true;mode='isles'}
-    if(mode==='return'){recoveryStart();return}
+    if(mode==='return'||mode==='approach'){approachStart();return}
     if(!['rift','ember','runway','port','isles','bay','high','roof','snow','road','river'].includes(mode))return;
     Object.assign(s,{engine:true,open:false,canopy:0,bat:true,bus:true,avionics:true,
       fuelOn:true,live:true,charge:100,rpm:1,boot:3,ground:false,brake:false,airTime:3,

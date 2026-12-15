@@ -56,7 +56,7 @@ class MediaTests(unittest.TestCase):
 
     def test_game_files(self):
         page = (ROOT / "index.html").read_bytes()
-        for path in ("/", "/index.html", "/v89.html"):
+        for path in ("/", "/index.html", "/v89.html", "/v9.html"):
             header, body = get(ROOT, path)
             self.assertIn(b"200 OK", header)
             self.assertEqual(body, page)

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%2388ffad' d='M16 2L30 26L16 18L2 26Z'/%3E%3C/svg%3E">
+<title>c0detnr Flight Systems  /  V9.1 Performance Edition   •   M.E.T.</title>
+<link rel="stylesheet" href="src/styles.css"><!--
+The MIT License
+
+Copyright © 2010-2026 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+-->
+</head><body><div id="loading" style="position:fixed;inset:0;z-index:2;display:grid;place-content:center;background:#091519;color:#9ef9c1;font:14px monospace;letter-spacing:3px;text-align:center">C0DETNR &nbsp; / &nbsp; FLIGHT SYSTEMS &nbsp; 9.1<br><br>PREPARING FLIGHT</div><canvas id="world"></canvas><canvas id="ui"></canvas><div id="error" hidden></div>
+<script>window.onerror=(msg,src,line)=>{let e=document.querySelector('#error');e.hidden=false;e.textContent='c0detnr Flight Systems • Check WebGL 2 and hardware acceleration. '+msg+' ('+line+')'}</script>
+<script src="vendor/three.min.js"></script>
+<script src="v91/config.js"></script>
+<script src="v91/scene.js"></script>
+<script src="v91/performance.js"></script>
+<script src="v91/sim.js"></script>
+<script src="v91/panel.js"></script>
+<script src="src/aircraft/airframe-model.js"></script>
+<script src="src/aircraft/airframe.js"></script>
+<script src="src/ship/ford-model.js"></script>
+<script src="src/ship/ford.js"></script>
+<script src="v91/flightdeck.js"></script>
+<script src="v91/cockpit.js"></script>
+<script src="src/cockpit/radio.js"></script>
+<script src="v91/weather.js"></script>
+<script src="v91/effects.js"></script>
+<script src="src/stores/model.js"></script>
+<script src="src/stores/effects.js"></script>
+<script src="src/stores/stores.js"></script>
+<script src="src/stores/panel.js"></script>
+<script src="src/world/geography.js"></script>
+<script src="src/world/worker-source.js"></script>
+<script src="v91/world.js"></script>
+<script src="src/world/atmosphere.js"></script>
+<script src="v91/game.js"></script>
+<script src="src/core/verify.js"></script>
+</body></html>

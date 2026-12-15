@@ -1,22 +1,22 @@
 // Aircraft state. All simulation time is in seconds, rates and angles in radians.
-const defaults={instruments:0,body:true,windOn:true,assist:true,labels:true,freeFuel:(new URLSearchParams(location.search).get('fuel')||'free')==='free',miniNav:true,motion:window.ASTRA_CONFIG?.cameraShake!==false,speedFov:true,vol:true,volume:.72,voices:true,invert:false,sensitivity:1,fov:72,quality:1,hudBright:.96,hudSize:140,hudAuto:true,brightness:1,lightMode:1,panelLevel:.8,floodLevel:.66,guide:true};
+const defaults={instruments:0,body:true,windOn:true,assist:true,labels:true,freeFuel:(new URLSearchParams(location.search).get('fuel')||'free')==='free',lookFollow:true,motion:window.ASTRA_CONFIG?.cameraShake!==false,speedFov:true,vol:true,volume:.72,voices:true,invert:false,sensitivity:1,fov:72,quality:1,hudBright:.96,hudSize:140,hudAuto:true,brightness:1,lightMode:1,panelLevel:.8,floodLevel:.66,guide:true};
 const fresh=()=>({
- ...defaults,health:newAirframe(),sortie:null,recovery:null,timerStart:null,elapsed:0,orientation:new T.Quaternion(),velocity:vec(),rates:vec(),wind:vec(),momentum:vec(),
+ ...defaults,health:newAirframe(),timerStart:null,elapsed:0,orientation:new T.Quaternion(),velocity:vec(),rates:vec(),wind:vec(),momentum:vec(),
  mach:0,sonicAt:-9,sonicReady:true,wheelSpeed:0,travel:0,load:1,compression:.043,springV:0,headG:0,headSide:0,touchSpeed:0,alpha:0,slip:0,flaps:0,spoiler:0,yawInput:0,rollInput:0,pitchInput:0,
  time:0,airTime:0,autoClimb:0,impact:0,stall:false,clean:false,x:0,z:84,y:deck,floor:deck,heading:0,pitch:0,bank:0,v:0,vy:0,drift:0,
  engine:false,bat:false,bus:false,avionics:false,aux:false,auxRPM:0,charge:100,watts:0,live:false,boot:0,quick:false,phase:0,
  fuelOn:false,flow:0,temp:21,vtol:false,vectorGoal:0,hover:false,lockX:null,lockZ:null,hold:false,flap:0,airbrake:false,power:0,rpm:0,fuel:100,vector:0,actuator:0,door:0,fan:0,
  gear:1,canopy:1,ground:true,brake:true,down:true,open:true,cam:false,mouse:false,nav:true,strobe:false,landing:false,hud:true,display:true,light:true,
- assist:true,level:true,takeoff:true,damper:true,vent:true,demist:false,cabinTemp:23,fog:0,labels:true,north:true,range:4,pages:[1,0,2],target:1,
+ assist:true,level:true,takeoff:true,damper:true,vent:true,demist:false,cabinTemp:23,fog:0,labels:true,north:true,range:4,pages:[1,0,2],target:0,
  trim:0,thrust:0,stickX:0,stickY:0,landings:0,test:0,ack:'',guardFuel:false,guardMax:false,quickTime:0,windOn:true,parkAuto:true
 });
 let s=fresh(),keys={},pause=false,help=false,msg='',until=0,audio;
-const say=t=>{msg=t;until=performance.now()+2500};
+const say=t=>{msg=t;until=performance.now()+2000};
 const names=['Ford','Bora','Delta','Ege','Lodos'];
 const knots=()=>Math.round(s.v*1.944),feet=()=>Math.round(s.y*3.281),heading=()=>((Math.round(s.heading/rad)%360)+360)%360;
 function target(i=s.target){let [x,z]=ships[i],dx=x-s.x,dz=z-s.z;return {dx,dz,d:Math.hypot(dx,dz),angle:Math.atan2(dx,-dz)}}
 function surface(x,z){return ships.findIndex(([a,b],i)=>i?x>=a-21&&x<=a+33&&Math.abs(z-b)<112:ford.on(x-a,z-b))}
-// V8.9 — Fictional wear model. Integrate stress on the fixed physics clock.
+// Fictional wear model. Integrate stress on the fixed physics clock.
 // Acknowledgement belongs to an occurrence, not to its position in the list.
 function newAirframe(){
  return {heat:0,engine:0,gear:0,hyd:0,flap:0,vector:0,bus:0,leak:0,glass:0,
@@ -92,7 +92,6 @@ function startService(){
  const h=s.health;
  if(h.service)return;
  if(!parked())return say('SERVICE   /   STOP · PARK · IDLE');
- if(s.recovery&&!s.recovery.complete&&surface(s.x,s.z)!==0)return say('SERVICE   /   FORD ONLY');
  if(s.charge>=12&&!(h.engine+h.gear+h.hyd+h.flap+h.bus+h.glass+h.leak+h.vector+h.heat))return say('NO REPAIR NEEDED');
  h.service=8;journal('CREW ON SITE');say('GROUND CREW   /   8 SEC')
 }
@@ -103,10 +102,6 @@ function wearTick(dt){
   else if((h.service-=dt)<1e-6){
    const next=newAirframe();next.history=h.history;next.sequence=h.sequence;s.health=next;
    s.ack='';s.fuel=s.charge=100;journal('SERVICE DONE');say('GROUND CREW  /  COMPLETE');
-   if(s.recovery&&!s.recovery.complete&&surface(s.x,s.z)===0){
-    s.recovery.complete=true;s.recovery.time=s.time;s.recovery.impact=s.touchSpeed;
-    s.recovery.score=Math.round(65*clamp((6.1-s.touchSpeed)/5.6)+35*clamp(s.recovery.remaining/7))
-   }
    return
   }
  }
@@ -124,26 +119,14 @@ function wearTick(dt){
 }
 function maxVector(){return s.health.vector>=.5?72:90}
 function vectorTarget(){return s.live?Math.min(s.vectorGoal,maxVector()):0}
-function fuelBurn(){return s.freeFuel&&(!s.recovery||s.recovery.complete)?0:s.flow+s.health.leak}
-function recoveryStart(){
+function fuelBurn(){return s.freeFuel?0:s.flow+s.health.leak}
+function approachStart(){
  Object.assign(s,{engine:true,open:false,canopy:0,bat:true,bus:true,avionics:true,
   fuelOn:true,live:true,charge:100,rpm:1,boot:3,ground:false,brake:false,airTime:3,flow:.0385,
   x:0,y:deck+61,z:640,floor:0,down:true,gear:1,hover:true,vtol:true,vectorGoal:90,
   actuator:1,vector:1,door:1,fan:1,power:.5,thrust:.5,holdAlt:deck+61,
-  fuel:18,target:0,pages:[1,0,7],range:1,recovery:{complete:false,remaining:18}});
- impactDamage(5.35);evaluateAlerts();viewPreset(1)
-}
-function recoveryTask(){
- if(s.recovery.complete)return 'RECOVERED';
- if(s.ground){
-  if(surface(s.x,s.z)!==0)return 'WRONG DECK   /   FORD REQUIRED';
-  if(!s.brake)return 'P   /   SET PARK BRAKE';
-  if(!parked())return 'STOP   /   IDLE POWER';
-  return s.health.service?'SERVICE   /   '+Math.ceil(s.health.service)+' S':'F6   /   CALL GROUND CREW'
- }
- const t=target(0);
- if(surface(s.x,s.z)===0)return 'FORD   /   LAND ON DECK';
- return 'FORD   '+String((Math.round(t.angle/rad)+360)%360).padStart(3,'0')+'°    '+Math.round(t.d)+' M'
+  target:0,range:1});
+ viewPreset(1)
 }
 const powered=()=>s.bat&&(s.charge>0||s.auxRPM>.94||s.rpm>.93);
 const checklist=[
@@ -165,7 +148,6 @@ function step(){
  if(s.crash)return ['reset','Flight ended • R to restart'];
  if(s.stall)return ['','STALL  /  LOW AIRSPEED'];
  if(s.health.service)return ['','Crew working  /  Keep brake on and power idle'];
- if(s.ground&&s.recovery&&!s.recovery.complete)return ['',recoveryTask()];
  if(s.ground&&s.health.engine>=1)return ['','F6   Ground crew required'];
  if(s.ground&&s.health.active.some(a=>a.level>0)&&parked())return ['','F5   Inspect systems    /    F6   Ground crew'];
  if(!s.engine||s.rpm<.97){
@@ -181,7 +163,7 @@ function step(){
 }
 function adjust(k,d){
  const settings={lightMode:[1,0,3],panelLevel:[.1,0,1],floodLevel:[.1,0,1],volume:[.05,0,1],sensitivity:[.1,.3,2],brightness:[.05,.2,1],hudBright:[.05,.1,1],hudSize:[10,100,180],fov:[2,48,88]};
- if(k==='instruments'){s.instruments=(s.instruments+4+d)%4;s.clean=s.instruments===3;return}
+ if(k==='instruments'){s.instruments=1-s.instruments;return}
  if(k==='range'){s.range=clamp(s.range*2**d,.5,32);return}
  if(k==='quality'){s.quality=(s.quality+d+3)%3;resize();say(['LOW','MEDIUM','HIGH'][s.quality]);return}
  const [step,min,max]=settings[k];s[k]=clamp(s[k]+step*d,min,max);
@@ -207,10 +189,10 @@ function selectVector(angle){
  s.vtol=next>0;s.vectorGoal=next;s.hold=false
 }
 // Anchor in world space, stick in heading space. Release captures a short stopping path.
-const hoverRates={cruise:12,loaded:10,vertical:5,fine:1.05,fineVertical:.45};
+const hoverRates={cruise:12,vertical:5,fine:1.05,fineVertical:.45};
 function translateHold(right,pitch){
  const sn=Math.sin(s.heading),cs=Math.cos(s.heading),v=s.velocity;
- const speed=(fineHold()?hoverRates.fine:s.sortie?.attached?hoverRates.loaded:hoverRates.cruise)/Math.max(1,Math.hypot(right,pitch));
+ const speed=(fineHold()?hoverRates.fine:hoverRates.cruise)/Math.max(1,Math.hypot(right,pitch));
  const vx=(right*cs-pitch*sn)*speed,vz=(right*sn+pitch*cs)*speed;
  if(Math.abs(right)+Math.abs(pitch)>.0001){
   s.lockX=s.lockZ=null;
@@ -231,13 +213,12 @@ function translateHold(right,pitch){
 function action(k){
  if(k==='reset'){
   desk.home=false;desk.handle('Flight');
-  burn=0;optics.reset();stores.reset();inspection=reading=rightClick=null;stickGuard=false;drag='';
+  burn=0;optics.reset();stores.reset();inspection=reading=rightClick=null;drag='';
   const old=s;s=fresh();for(const key in defaults)s[key]=old[key];s.light=s.lightMode!==0;
-  keys={};s.clean=s.instruments===3;pause=help=false;viewPreset(1);orbit=0;elev=.21;distance=18;until=0;return
+  keys={};accumulator=0;lastView=-1;focusWeight=0;hits=[];hovered='';pause=help=false;viewPreset(1);orbit=0;elev=.21;distance=18;until=0;return
  }
- if(!desk.home&&s.sortie?.done&&!k.startsWith('desk:'))return;
  if(k==='help'){help=!help;keys={};return}
- if(k==='pause'){if(desk.home&&!help){desk.handle((s.sortie||s.engine)&&!s.crash&&!s.sortie?.done?'back':'Flight');return}if(help)help=false;else pause=!pause;keys={};return}
+ if(k==='pause'){if(desk.home&&!help){desk.handle(!s.crash?'back':'Flight');return}if(help)help=false;else pause=!pause;keys={};return}
  if(k.startsWith('desk:')){desk.handle(k.slice(5));return}
  if(pause&&!help&&k.startsWith('menu:')){
   const [,name,dir]=k.split(':');
@@ -246,7 +227,7 @@ function action(k){
  }
  if(help||pause)return;
  if(k==='cam'){viewPreset(s.cam?1:5);return}
- if(k==='clean'){s.clean=!s.clean;if(!s.clean&&s.instruments===3)s.instruments=0;return}
+ if(k==='clean'){s.clean=!s.clean;return}
  if(k.startsWith('view')){viewPreset(+k.slice(4));return}
  if(s.crash)return;
  if(k==='status'){
@@ -296,7 +277,7 @@ function action(k){
  case 'flapUp':case 'flapDn':s.flap=clamp(s.flap+(k==='flapDn'?1:-1),0,3);break;
  case 'brake':s.brake=!s.brake;break;
  case 'down':if(s.ground)return say('GEAR LOCKED ON DECK');s.down=!s.down;break;
- case 'hover':if(maxVector()<90||s.vectorGoal!==90||s.vector<.98||!s.engine||!s.live||s.ground)return say('VTOL NOT READY');s.hover=!s.hover;s.lockX=s.lockZ=null;if(s.hover){s.power=.5;s.hold=false;s.holdAlt=s.y+Math.sign(s.vy)*s.vy*s.vy/13;s.trim=0;s.stickX=s.stickY=0}break;
+ case 'hover':if(maxVector()<90||s.vectorGoal!==90||s.vector<.98||!s.engine||!s.live||s.ground)return say('VTOL NOT READY');s.hover=!s.hover;s.lockX=s.lockZ=null;if(s.hover){s.power=.5;s.hold=false;s.holdAlt=s.y+Math.sign(s.vy)*s.vy*s.vy/13;s.trim=0;neutralStick()}break;
  case 'hold':if(s.ground||!s.engine)return say('AIRBORNE ONLY');s.hold=!s.hold;s.hover=false;s.holdAlt=s.y;break;
  case 'target':case 'prev':s.target=(s.target+(k==='prev'?4:1))%5;say('NAV  /  '+names[s.target]);break;
  case 'near':s.target=ships.map((_,i)=>i).sort((a,b)=>target(a).d-target(b).d)[0];break;
@@ -307,12 +288,13 @@ function action(k){
  case 'idle':s.power=0;s.hover=s.hold=false;break;
  case 'full':if(s.engine){s.power=1;s.hover=false;s.hold=false}break;
  case 'pfd':case 'map':case 'sys':s.pages[1]=['pfd','map','sys'].indexOf(k);break;
+ case 'lampTest':s.lampTime=s.time+1.25;break;
  case 'test':if(s.live)s.test=s.time+2.6;else say('BUS OFF');break;
  case 'ack':confirmAlert();break;
  case 'warnAck':confirmAlert(2);break;
  case 'cautAck':confirmAlert(1);break;
  case 'service':startService();break;
- case 'refuel':if(s.recovery&&!s.recovery.complete)return say('FORD GROUND CREW REQUIRED');if(s.ground&&s.v<.1){s.fuel=100;say('TANKS FULL')}else say('STOP ON DECK FIRST');break;
+ case 'refuel':if(s.ground&&s.v<.1){s.fuel=100;say('TANKS FULL')}else say('STOP ON DECK FIRST');break;
  case 'quality':adjust(k,1);break;
  default:if(typeof s[k]==='boolean')s[k]=!s[k]
  }
@@ -356,8 +338,7 @@ function attitude(){
  euler.setFromQuaternion(s.orientation,'YXZ');s.heading=-euler.y;s.pitch=euler.x;s.bank=-euler.z
 }
 function simulate(dt){
- if(s.crash||s.sortie?.done)return;
- if(s.sortie?.id==='refuel'){operations.flyFuel(dt);return}
+ if(s.crash)return;
  s.time+=dt;
  const slew=(key,goal,rate)=>s[key]+=clamp(goal-s[key],-rate*dt,rate*dt);
  const damp=(key,goal,k)=>s[key]=mix(s[key],goal,1-Math.exp(-dt*k));
@@ -398,9 +379,6 @@ function simulate(dt){
  const clBase=.414+.347*s.flaps,clSlope=5.34;
  const required=clamp((G*(1-liftMix)/Math.max(.1,dynamic*Math.max(.48,Math.cos(s.bank)))-clBase)/clSlope,-.093,.225);
  const trimAngle=required*wingSpeed*Math.cos(s.bank);
- if(s.sortie?.id==='stream'&&s.hold&&!s.hover&&!s.ground){
-  s.holdAlt=clamp(s.holdAlt+dt*input('ArrowUp','ArrowDown')*(fineHold()?10:55),100,14000)
- }
  const flyPath=Math.atan2(vel.y,Math.max(5,Math.hypot(vel.x,vel.z)));
  const lowSpeed=clamp((speed-8)/30);
  let pitchRate,bankRate,yawRate;
@@ -414,6 +392,8 @@ function simulate(dt){
  }else{
   let coord=clamp(G*Math.tan(clamp(s.bank,-1.27,1.27))/Math.max(25,speed),-.69,.69);
   const bankGoal=rollDemand*mix(1.28,.348,vt);
+  // A deliberate pitch command overrides altitude hold on an airborne start.
+  if(s.hold&&!s.hover&&Math.abs(pitch-s.trim)>.12)s.hold=false;
   const pathGoal=s.hold?clamp((s.holdAlt-s.y)*.007,-.217,.217):pitchDemand*.608+s.autoClimb;
   let goal=trimAngle+pathGoal+clamp((pathGoal-flyPath)*.27,-.066,.066);
   // At low speed allow the nose to drop. Excessive AoA still stalls the wing.
@@ -518,6 +498,5 @@ function simulate(dt){
  // Fixed-step pilot inertia stays independent of rendering and never feeds back into flight.
  damp('headG',clamp(s.load-1,-2.5,5),8);
  damp('headSide',clamp(-rate.z*.007+s.slip*.018,-.022,.022),10);
- if(s.recovery&&!s.recovery.complete&&!s.ground)s.recovery.remaining=s.fuel;
- evaluateAlerts();if(s.sortie)operations.tick(dt)
+ evaluateAlerts()
 }

@@ -98,7 +98,7 @@ function buildSideDecks(){
       box(base,ix%2?edge:alloy,x-.031*Math.sin(a),y-.009+.031*Math.cos(a),.011,.0016,.004,.001).rotation.z=a
      }
      rotaries.push({key:k,g:dial(board,x,y-.009,.012,.025,k,tip)});
-    }else addControl(board,base,item,x,y-.009,.01,.073,.054,true)
+    }else addControl(board,base,item,x,y-.009,.01,.07,j?.054:.063,!!j)
    })
   });
   const display=flat(base,new T.MeshBasicMaterial({map:readout}),0,.092,.013,.468,.022);

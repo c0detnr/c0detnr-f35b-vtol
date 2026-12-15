@@ -44,13 +44,13 @@ function aim(o){
  return {clientX:(pos.x+1)*W/2,clientY:(1-pos.y)*H/2,button:0,pointerId:1}
 }
 setImmediate(async()=>{
+ checkFreeFlight();
  checkPulse();
  checkRates();
  checkEight();
  checkHealth();
  checkWorld84();
- checkMissions();
- checkRefuel();
+ checkFormation();
  for(const result of verifySimulator())console.log('PASS',result);
  action('quick');advanceClock(11);viewPreset(3);render3d(s,1);
  ui.setPointerCapture=noop;
@@ -112,15 +112,18 @@ setImmediate(async()=>{
  ui.onwheel({...dial,deltaY:1,preventDefault:noop});assert(Math.abs(s.brightness-.7)<.001);
  console.log('PASS four cameras, Shift preset, captured horizontal/vertical drag, wheel and screen brightness');
  for(const z of zones)assert(!z.some(b=>['SET','WX'].includes(b.label)));
+ if(weather.rain)weather.command('RAIN');
+ weather.tick(3);
  const initial=weather.hour;
  for(let i=0;i<90*60;i++)weather.tick(1/60);
  assert(Math.abs(weather.hour-initial)<1e-8);
  desk.handle('wx-NIGHT');weather.tick(15);assert.equal(weather.dark,1);
  assert(Math.abs(weather.hour-initial)<1e-8);
  desk.handle('wx-RAIN');weather.tick(2);render3d(s,.05);assert(weather.wet>.49);
- const drops=scene.children.find(o=>o.renderOrder===13);
+ const drops=bow.getObjectByName("Canopy water");
+ assert.equal(drops.geometry,bow.children.find(o=>o.material===plexi).geometry);
  assert(drops.visible);
- desk.handle('wx-AUTO');weather.tick(3.75);assert(Math.abs(weather.hour-initial-1)<1e-8);
+ desk.handle('wx-AUTO');weather.tick(3.75);assert(Math.abs(weather.hour-(initial+1)%24)<1e-8);
  desk.handle('wx-RAIN');weather.tick(3);assert.equal(weather.wet,0);
  weather.command('NIGHT');weather.tick(0);viewPreset(7);s.power=1;render3d(s,.01);
  assert.equal(burn,0,'No flame before spool');
@@ -176,8 +179,7 @@ setImmediate(async()=>{
  action('page:1:2');assert.equal(focusedPane,1);
  release('Tab');render3d(s,1);assert(flyingMouse()&&view===1&&!reading&&focusedPane===-1);
  assert(Math.abs(aim(screenPlane).clientY-p0.clientY)<1);
- ui.onpointermove({clientX:W*.96,clientY:0});assert.equal(s.stickX,0);
- ui.onpointermove({clientX:W/2,clientY:H*.45});assert(!stickGuard);
+ ui.onpointermove({clientX:W*.96,clientY:0});assert(s.stickX>0&&s.stickY<0);
  key('KeyM');
  for(const [id,name] of [[9,'engine'],[4,'nav'],[8,'ack']]){
   viewPreset(id);render3d(s,1);
@@ -270,7 +272,7 @@ function checkV7(assert){
  assert(s.cam&&s.engine&&!s.ground&&worldAtlasV5.freeFuel&&view===5);
  render3d(s,.016);draw();
  assert(Math.abs(s.v-190)<.01&&s.y>130);
- assert(s.miniNav);action('miniNav');assert(!s.miniNav);action('miniNav');
+ action('map');assert.equal(s.pages[1],1);
  assert(plume.visible);
  advanceClock(.033);render3d(s,.033);
  const strips=scene.children.filter(o=>o.geometry?.attributes.density);
@@ -279,7 +281,7 @@ function checkV7(assert){
  const fuel=s.fuel;
  advanceClock(21);render3d(s,.02);draw();assert(!s.crash,s.crash);assert.equal(s.fuel,fuel);
  action('stores');render3d(s,1);assert.equal(s.pages[2],10);viewPreset(3);render3d(s,1);draw();
- console.log('PASS V8.9 road start, free fuel, NAV and STORES');
+ console.log('PASS V9 road start, free fuel, NAV and STORES');
  assert(zones[2].some(z=>z.k==='store:1'));
  viewPreset(5);Object.assign(s,{y:3000,holdAlt:3000,windOn:false,gear:0,thrust:1,power:1});
  s.orientation.identity();s.velocity.set(0,0,-351);advanceClock(.05);render3d(s,.05);
@@ -310,7 +312,7 @@ function checkV7(assert){
  }
  console.log('PASS turbine pitch, wind level, canopy filter, hatch and landing sound events');
  const spoken=[];mix.speak=name=>spoken.push(name);
- action('reset');worldAtlasV5.start(s,'return');clips.length=0;
+ action('reset');worldAtlasV5.start(s,'approach');impactDamage(5.35);evaluateAlerts();clips.length=0;
  tick();tick();assert.deepEqual(spoken,['FUEL LEAK']);
  assert(clips.some(c=>c[0]===1330)&&clips.some(c=>c[0]===1640));
  action('ack');tick();assert.equal(spoken.at(-1),'GEAR UNSAFE');assert(clips.some(c=>c[0]===820));
@@ -432,7 +434,7 @@ function checkCamera(assert){
 
 function checkEight(){
  function stepClock(dt){advanceClock(dt);render3d(s,dt);draw()}
- assert(desk.home&&pause);stepClock(0);
+ assert(!desk.home&&!pause);action('desk:home');stepClock(0);
  for(const k of ['Controls','Interface','Environment','Flight']){action('desk:'+k);draw()}
  assert(hits.some(o=>o.k==='desk:launch'));
  action('desk:pick-road');action('desk:launch');s.windOn=false;
@@ -480,16 +482,18 @@ function checkEight(){
   assert(a.wrist.distanceTo(a.aim)<.17);
   stepClock(.8);assert(a.wrist.distanceTo(rest)<.08)
  }
- viewPreset(5);for(const n of [0,1,2,3]){s.instruments=n;s.clean=n===3;draw()}
+ viewPreset(5);for(const n of [0,1]){s.instruments=n;draw()}
  s.instruments=0;action('reset');
  console.log('PASS two-handed reach and return, all HUD settings')
 }
 
 function checkHealth(){
- const launch=()=>{action('desk:pick-return');action('desk:launch')};
- action('desk:home');action('desk:pick-return');action('desk:Environment');draw();
- assert(!hits.some(o=>o.k==='menu:freeFuel'));
- launch();assert(s.recovery&&s.hover&&s.engine);
+ const launch=()=>{
+  action('desk:pick-approach');action('desk:launch');
+  assert(s.hover&&s.engine&&s.fuel===100&&!s.health.leak);
+  s.fuel=18;s.freeFuel=false;impactDamage(5.35);evaluateAlerts()
+ };
+ launch();
  action('service');assert.equal(s.health.service,0);
  assert.equal(evaluateAlerts().length,4);
  assert.equal(nextAlarm().id,'FUEL LEAK');
@@ -543,12 +547,10 @@ function checkHealth(){
  keys.KeyS=true;advanceClock(11);keys={};advanceClock(4);
  keys.KeyS=keys.ShiftLeft=true;advanceClock(21);keys={};
  assert(parked()&&!s.crash&&s.touchSpeed<1);
- assert(!s.recovery.complete);action('service');advanceClock(9);
- assert(s.recovery.complete&&s.recovery.score>0&&s.recovery.score<=100);
- assert(!s.health.active.length);draw();
- console.log('PASS Return to Ford with wind, touchdown and recovery',s.recovery.time.toFixed(1),'s',s.recovery.score,'/ 100');
- action('desk:retry');assert(!s.recovery.complete&&s.fuel===18);action('reset');
- assert(!s.recovery&&!s.health.history.length);
+ action('service');advanceClock(9);
+ assert(!s.health.active.length&&!s.health.leak&&s.fuel>99.9&&s.fuel<=100);draw();
+ console.log('PASS Ford approach, touchdown and ground service with wind');
+ action('reset');s.freeFuel=true;assert(!s.health.history.length);
 }
 
 function checkWorld84(){
@@ -621,117 +623,6 @@ function checkWorld84(){
  action('reset')
 }
 
-// Closed-loop flight regression. Use the stick and keyboard only, no jumps between gates.
-function checkMissions(){
- const scores=new Map();
- Object.defineProperty(global,'localStorage',{configurable:true,value:{removeItem:k=>scores.delete(k),getItem:k=>scores.get(k),setItem:(k,v)=>scores.set(k,v)}});
- const key=code=>{window.onkeydown({code,preventDefault(){}});window.onkeyup({code})};
- const launch=id=>{
-  action('desk:board');action('desk:pick-'+id);draw();
-  assert(hits.some(h=>h.k==='desk:pick-'+id));key('Enter');assert(!pause&&!desk.home&&s.sortie.id===id);
-  s.windOn=true;render3d(s,.6);draw()
- };
- launch('blackout');
- key('F7');assert(pause);draw();assert(hits.some(h=>h.k==='desk:checkpoint'));
- const t=s.time;frame(last+4000);assert.equal(s.time,t);key('F7');assert(!pause);
- action('pause');action('desk:Missions');draw();key('Escape');assert(!desk.home&&!pause&&s.sortie.id==='blackout');
- key('Space');assert(s.sortie.cooldown>0&&!s.sortie.blocked);
- advanceClock(18);assert(operations.wave().ready);render3d(s,1);draw();
- key('Space');assert.equal(s.sortie.blocked,1);render3d(s,.1);
- advanceClock(.9);render3d(s,.1);
- const time=s.time;advanceClock(s.sortie.pulseAt-time+.1);assert.equal(s.sortie.shield,7);
- while(!s.crash&&s.time<550)advanceClock(1);
- assert.equal(s.crash,'Grid offline');draw();assert(hits.some(h=>h.k==='desk:checkpoint'));
- const savedShield=s.sortie.checkpoint.stats.shield;assert.equal(savedShield,7);
- action('desk:checkpoint');assert(!s.crash&&s.sortie.retries===1&&s.sortie.shield===savedShield);draw();
- console.log('PASS briefing, F7 freeze, pulse window, shield depletion, failure and restart');
- for(const id of ['hook','blackout','stream','signal']){
-  launch(id);
-  if(id==='signal'){
-   key('F8');render3d(s,.3);assert.equal(view,16);key('F8');assert.equal(view,5);
-  }
-  let retry=false,prior=0;
-  if(id==='hook'){
-   key('F8');render3d(s,.4);draw();
-   assert.equal(view,16);assert(camera.getWorldDirection(vec()).y<-.999);
-   assert(Math.abs(camera.position.x-s.x)<.01);
-   key('F8');assert.equal(view,5);
-   keys.Space=true;advanceClock(3);assert.equal(s.sortie.progress,0);
-   assert(!operations.envelope(operations.goal(),100).ready);
-   action('reset');launch(id)
-  }
-  while(!s.crash&&!s.sortie.done&&s.time<1880){
-   const m=s.sortie,p=operations.destination();
-   if(m.index!==prior){
-    prior=m.index;
-    if(id==='hook'&&m.index===2){
-     assert(m.attached);
-     const cp=operations.saved(id);
-     assert(cp.stats.attached&&cp.stats.trace.length);
-     key('F8');render3d(s,.2);draw();assert.equal(view,16);key('F8');
-     const length=cp.stats.trace.length;
-     keys={ArrowRight:true};advanceClock(3);
-     assert(Math.abs(m.sx)>1);assert.equal(cp.stats.trace.length,length);
-     keys={};
-     key('F7');draw();action('desk:log-seek-25');const time=s.time;
-     draw();assert.equal(s.time,time);key('F7');
-     action('desk:board');action('desk:continue');assert(s.sortie.attached&&!pause);
-     continue
-    }
-    if(m.index===3&&!retry){
-     const original=m.checkpoint.air,progress=m.score;
-     s.health.leak=.04;s.velocity.set(99,101,203);s.crash='Test';
-     action('desk:checkpoint');assert(!s.crash&&s.sortie.index===3);
-     assert.equal(s.time,original.time);assert.equal(s.sortie.score,progress);
-     assert.equal(s.health.leak,0);assert(s.velocity.equals(original.velocity));assert.notEqual(s.velocity,original.velocity);
-     action('reset');action('desk:board');action('desk:pick-'+id);draw();
-     assert(hits.some(h=>h.k==='desk:continue'),id+' resume missing');
-     action('desk:continue');assert(!pause&&!desk.home);
-     assert.equal(s.sortie.index,3);assert.equal(s.sortie.retries,1);
-     assert(s.health.faults instanceof Map);assert(s.orientation.equals(original.orientation));
-     assert(s.velocity.equals(original.velocity));assert.equal(s.sortie.score,progress);
-     retry=true;continue
-    }
-   }
-   keys={};
-   if(id==='signal'||id==='hook'){
-    if(p.d<18)keys.ShiftLeft=true;
-    if(Math.abs(p.dx)>4)keys[p.dx>0?'ArrowRight':'ArrowLeft']=true;
-    if(Math.abs(p.dz)>4)keys[p.dz>0?'ArrowDown':'ArrowUp']=true;
-    if(p.kind==='deck'&&p.d<19){
-     keys.KeyS=true;keys.ShiftLeft=s.y-p.y<10
-    }else if(p.kind!=='deck'&&Math.abs(p.y-s.holdAlt)>1)keys[p.y>s.holdAlt?'KeyW':'KeyS']=true;
-    keys.Space=true;
-    if(m.progress>.48&&m.progress<.51){render3d(s,.21);draw()}
-   }else{
-    const diff=p.angle-s.heading;
-    s.stickX=clamp(Math.atan2(Math.sin(diff),Math.cos(diff))*6,-.96,.96);
-    if(id==='blackout'&&operations.wave().ready)key('Space');
-    if(id==='stream'&&Math.abs(s.holdAlt-p.y)>6)keys[p.y>s.holdAlt?'ArrowUp':'ArrowDown']=true
-   }
-   advanceClock(.2)
-  }
-  const m=s.sortie;
-  assert(!s.crash&&m.done&&pause,id+' '+s.crash+' stage '+m.index);
-  draw();assert(hits.some(h=>h.k==='desk:again'));assert(!hits.some(h=>h.k==='desk:checkpoint'));
-  assert(s.time>(id==='hook'?300:id==='signal'?600:1200)&&s.time<1800);assert(m.retries===1&&m.record&&m.score===operations.best(id));
-  if(id==='hook'){assert.equal(m.loads,3);assert(!m.attached)}else if(id==='signal')assert.equal(m.rescued,4);else assert(m.precision>=20);
-  if(id==='blackout')assert(m.blocked>30&&m.hits===0);
-  assert(!operations.saved(id));assert(!scores.has('cfs86.slot.'+id));
-  assert.equal(operations.fastest(id).at(-1),s.time);
-  assert(m.trace.length>100&&m.trace.length<=1200);
-  assert(m.trace.every((p,i)=>p.every(Number.isFinite)&&(!i||p[0]>m.trace[i-1][0])));
-  assert(hits.some(h=>h.k==='desk:log-play'));
-  action('desk:log-seek-50');draw();assert(Math.abs(flightLog.cursor-s.time/2)<.01);
-  action('desk:log-play');draw();assert(flightLog.playing);
-  action('desk:log-end');assert(!flightLog.playing&&flightLog.cursor===s.time);
-  const end=s.time;advanceClock(1);assert.equal(s.time,end);
-  console.log('PASS '+id,stamp(s.time),m.score,'pts, all stages with one checkpoint recovery');
-  action('desk:again');assert(!pause&&!s.sortie.done&&s.sortie.index===1);
- }
- action('reset');render3d(s,1);assert(!s.sortie);
-}
-
 function checkPulse(){
  const key=code=>{window.onkeydown({code,preventDefault(){}});window.onkeyup({code})};
  const click=(k,button=0)=>{
@@ -741,7 +632,7 @@ function checkPulse(){
  };
  const state=new Map();
  Object.defineProperty(global,'localStorage',{configurable:true,value:{getItem:k=>state.get(k),setItem:(k,v)=>state.set(k,v)}});
- draw();click('desk:arcade');
+ action('reset');worldAtlasV5.start(s,'isles');key('F9');
  assert(pulseGame.active&&optics.full&&!pause);
  const t=s.time;frame(last+100);key('Space');assert(!pulseGame.status.hits);
  click('pulse:orb1');assert.equal(pulseGame.status.selected,1);
@@ -756,12 +647,7 @@ function checkPulse(){
  assert.equal(Number(state.get('cfs88.pulse')),pulseGame.status.score);
  draw();click('pulse:again');key('Tab');pulseGame.advance(46);draw();
  assert(pulseGame.status.done&&!pulseGame.status.hits);
- key('Escape');assert(desk.home&&pause&&!optics.full&&!pulseGame.active);
- action('desk:pick-blackout');action('desk:launch');
- const before=s.sortie;key('F9');key('Tab');key('Space');frame(last+180);
- assert(!s.sortie.cooldown&&s.sortie===before&&s.time===0);
- key('F9');assert(!optics.full&&!pause&&s.sortie===before);
- action('reset');action('desk:board');action('desk:pick-hook');
+ key('Escape');assert(!desk.home&&!pause&&!optics.full&&!pulseGame.active);action('reset');
  console.log('PASS Pulse menu, mouse, keyboard, 12 hits, timer, record, restart and flight isolation')
 }
 
@@ -775,11 +661,11 @@ function checkRates(){
  keys={KeyS:true};advanceClock(6);
  assert(speed()<.03&&Math.abs(s.vy+5)<.05);
  keys.ShiftLeft=true;advanceClock(5);assert(Math.abs(s.vy+.45)<.05);
- keys={};action('reset');action('desk:board');action('desk:pick-hook');
+ keys={};action('reset');
  console.log('PASS hover diagonal cap and Shift transition during climb and descent')
 }
 
-function checkRefuel(){
+function checkFormation(){
  const key=code=>{window.onkeydown({code,preventDefault(){}});window.onkeyup({code})};
  for(const id of ['rift','ember','runway','formation']){
   action('reset');worldAtlasV5.start(s,id);render3d(s,.2);draw();
@@ -798,35 +684,55 @@ function checkRefuel(){
  assert(!ocean.frustumCulled&&ocean.material.fragmentShader.includes('dFdx(p)'));
  assert(ocean.material.fragmentShader.includes('ray=normalize(wp)'));
  console.log('PASS formation flight, low bridge pass, airport, volcanic rim, sea projection and world seeds');
- key('F10');assert(desk.home&&pause);key('Escape');assert(s.formation&&!pause);key('F10');key('Enter');assert.equal(s.sortie.id,'refuel');
- action('desk:board');action('desk:pick-refuel');draw();key('Enter');assert.equal(s.sortie.id,'refuel');
- render3d(s,.1);draw();
- assert(scene.getObjectByName('C-130 tanker').visible);
- key('F8');assert(s.sortie.detail);key('F8');
- key('F7');assert(pause);draw();key('F7');
- const steer=()=>{
-  const e=operations.errorAt(s.sortie);
-  keys={KeyW:e.z>.29,KeyS:e.z<-.29,ArrowRight:e.x<-.24,ArrowLeft:e.x>.24,ArrowUp:e.y<-.24,ArrowDown:e.y>.24,ShiftLeft:e.z<1.25};
-  advanceClock(.05)
- };
- for(let i=0;i<400;i++)steer();
- assert.equal(s.fuel,25);assert.equal(s.sortie.index,2);
- key('Space');for(let i=0;i<70;i++)steer();
- assert(s.sortie.link&&s.fuel>25);render3d(s,.1);draw();
- assert(scene.getObjectByName('M.E.T. probe').visible);
- const fuel=s.fuel;
- keys={ArrowRight:true};advanceClock(2);keys={};advanceClock(.5);
- assert(!s.sortie.link&&s.sortie.breaks===1&&s.fuel>=fuel);
- const left=s.fuel;advanceClock(.5);assert.equal(s.fuel,left);
- for(let i=0;i<850&&s.sortie.index<4;i++)steer();
- assert.equal(s.fuel,100);assert(!s.sortie.probe);assert.equal(s.sortie.index,4);
- action('desk:checkpoint');assert.equal(s.sortie.retries,1);assert.equal(s.fuel,100);
- keys={KeyS:true};advanceClock(5);keys={};
- assert(s.sortie.done&&pause&&s.sortie.splits.length===4);draw();render3d(s,.1);
- assert(!scene.getObjectByName('C-130 tanker').visible);
- console.log('PASS Air Bridge, manual probe, break, reconnect, full fuel, checkpoint and debrief',s.time.toFixed(1),'seconds');
- action('desk:egress');assert(!s.sortie&&s.formation&&s.fuel===100&&!pause);advanceClock(2);assert(!s.crash);
- action('desk:board');action('desk:pick-refuel');key('Enter');keys={KeyW:true};advanceClock(25);assert.equal(s.crash,'Overrun');
- action('desk:checkpoint');assert(!s.crash&&s.sortie.index===2);
- action('reset');render3d(s,.1);assert(!scene.getObjectByName('Turkish F-16').visible)
+ key('F10');assert(!desk.home&&!pause);action('reset');
+}
+
+function checkFreeFlight(){
+ const key=code=>{onkeydown({code,preventDefault:noop});onkeyup({code})};
+ function spawn(){
+  assert(!pause&&!help&&!desk.home&&!s.cam&&view===1&&s.ground&&s.brake);
+  assert(s.open&&!s.engine&&!s.live&&!s.bat&&surface(s.x,s.z)===0);
+  assert(!s.mouse&&!s.pitchInput&&!s.rollInput);
+  render3d(s,.016);
+  ui.onpointermove({clientX:W*.04,clientY:H*.06});assert(lookX<-.8);
+  key('KeyM');assert(flyingMouse());
+  ui.onpointermove({clientX:W*.24,clientY:H*.36});advanceClock(.6);render3d(s,.016);
+  assert(stick.rotation.z<-.3&&stick.rotation.x>.29&&lookX===0);
+  ui.onpointermove({clientX:W*.01,clientY:H*.01});
+  moveStick(-W*.2,-H*.3);advanceClock(.6);render3d(s,.016);
+  assert(stick.rotation.z>.3&&stick.rotation.x<-.29);
+  key('Digit2');assert(!s.stickX&&!s.stickY);
+  ui.onpointermove({clientX:W*.02,clientY:H*.02});
+  assert(s.stickX>0&&s.stickY>0);
+  s.trim=.1;ui.onpointerdown({button:0,clientX:W*.02,clientY:H*.02});
+  assert(!s.stickX&&!s.stickY&&s.trim===.1);
+  s.invert=true;moveStick(0,10);assert(s.stickY<0);s.invert=false;
+  key('KeyH');assert.equal(s.instruments,1);
+  key('KeyH');assert.equal(s.instruments,0);
+ }
+ spawn();key('KeyR');spawn();key('KeyR');
+ const angles=[];
+ for(const rate of [30,60,144]){
+  action('reset');render3d(s,.016);
+  ui.onpointermove({clientX:W*.98,clientY:H*.82});
+  const endX=lookX,endY=lookY;
+  assert(endX>.85&&endY<-.24);
+  for(let frame=0;frame<rate/6;frame++){
+   const x=actualX;
+   easeHead(1/rate,1);
+   assert(actualX>x&&actualX<endX&&actualY>endY)
+  }
+  angles.push(actualX);
+  ui.onpointermove({clientX:W/2,clientY:H/2});
+  for(let frame=0;frame<rate;frame++)easeHead(1/rate,1);
+  assert(Math.abs(actualX)<.0001&&Math.abs(actualY)<.0001)
+ }
+ assert(Math.max(...angles)-Math.min(...angles)<1e-8);
+ cabin.traverse(o=>assert(o.material?.map!==flagTexture));
+ console.log('PASS head easing at 30, 60 and 144 Hz, neutral return and clear canopy');
+ action('reset');
+ worldAtlasV5.start(s,'road');assert(s.hold);
+ keys.ArrowDown=true;advanceClock(.2);assert(!s.hold);
+ key('KeyR');
+ console.log('PASS cold spawn and restart, yoke travel, head tracking, exterior HUD, altitude override')
 }

@@ -94,7 +94,7 @@ clickable.push(screenPlane);
 label(chassis,'c0detnr',-.324,.175,.020,.119,.028,'#e6f4f7','#0d1820',74);
 for(let j=0;j<3;j++)box(chassis,focusLamp,-.404+j*.007,.175,.020,.004,.014,.001).rotation.z=-.49;
 const updateLamps=buildAnnunciators(),updateLighting=buildLighting();
-label(chassis,'V8.9',.365,.175,.022,.062,.021,'#8cdbe4');
+label(chassis,'V9.0',.365,.175,.022,.062,.021,'#8cdbe4');
 const row=[['pfd','PFD','Center PFD'],['map','NAV','Center NAV'],['sys','ENG','Center engine'],...right.slice(16),
  ['stores','STR','Right MFD / STORES'],['training','SEL','Next equipment / T'],['preview','ACT','Activate equipment / Y']];
 row.forEach((item,i)=>addControl(dash,chassis,item,(i-4.5)*.061,-.166,.019,.056,.04,true));
@@ -162,21 +162,48 @@ function landingPanel(board,base){
  addControl(board,base,left[12],.026,-.134,.013,.069,.055,true);
  addControl(board,base,left[13],.099,-.134,.013,.066,.055,true)
 }
+let utilityDimmer;
 function utilityPanel(board,base){
- const key=(a,x,y,w=.064,h=.055)=>addControl(board,base,a,x,y,.013,w,h);
- plate(base,0,.121,.282,.113,'EXTERIOR LIGHTS');
- for(let i=0;i<4;i++)key(right[i],(i-1.5)*.065,.109,.058,.068);
- plate(base,-.077,-.006,.133,.128,'DISPLAYS');
- key(right[4],-.108,-.016,.055,.074);key(right[5],-.046,-.016,.055,.074);
- plate(base,.069,-.006,.144,.128,'CABIN');
- key(right[12],.037,-.016,.06,.074);key(right[13],.102,-.016,.06,.074);
- plate(base,.002,-.13,.282,.104,'NAVIGATION    /    HOLD');
- [right[8],right[9],right[10],left[14]].forEach((v,i)=>key(v,(i-1.5)*.066,-.141,.062,.052))
+ // Raised light bank, separate instrument rheostat and guarded indicator test.
+ plate(base,-.048,.105,.193,.153,'EXT   /   LIGHTS');
+ for(let i=0;i<3;i++)addControl(board,base,right[i],-.108+.06*i,.094,.014,.053,.079);
+ for(const x of [-.138,.042])strut(base,steel,[x,.06,.028],[x,.128,.028],.0038);
+ plate(base,.098,.105,.092,.153,'PANEL');
+ for(let i=0;i<=10;i++){
+  const a=(i-5)*.46;
+  box(base,alloy,.098+.035*Math.sin(a),.095+.035*Math.cos(a),.014,.002,.006,.002).rotation.z=-a
+ }
+ utilityDimmer=dial(board,.098,.095,.015,.028,'panelLevel','Panel illumination');
+ label(base,'DIM',.098,.046,.014,.045,.015);
+ plate(base,-.093,-.023,.105,.096,'STORES',0x272d31);
+ // Fictional dummy lever and test lamps are isolated from flight systems.
+ const lever=movingHandle(board,'lampTest','STORES  /  lamp check',-.117,-.034,.039,.055);
+ box(base,rubber,-.117,-.033,.014,.015,.055,.004);
+ strut(lever,steel,[0,0,-.008],[0,0,.021],.004);
+ strut(lever,0xc77b36,[-.015,0,.022],[.015,0,.022],.007);
+ finish(lever,false);
+ for(let i=0;i<2;i++){
+  const y=-.019-i*.026;
+  ring(base,steel,-.068,y,.016,.008,.002);
+  utilityLamps.push(strut(board,offLamp,[-.068,y,.015],[-.068,y,.02],.007))
+ }
+ plate(base,.055,-.023,.179,.096,'CABIN   /   DISPLAYS');
+ for(const [i,key] of [right[3],right[4],right[5]].entries())
+  addControl(board,base,key,i*.055,-.034,.013,.049,.058);
+ plate(base,-.05,-.13,.191,.103,'NAV   /   HOLD');
+ [right[8],right[9],right[10],left[14]].forEach((v,i)=>addControl(board,base,v,-.118+i*.046,-.14,.013,.041,.049,true));
+ plate(base,.097,-.13,.094,.103,'AIR');
+ addControl(board,base,right[12],.076,-.14,.013,.039,.062);
+ addControl(board,base,right[13],.118,-.14,.013,.039,.062)
 }
+const utilityLamps=[];
 function animateHandles(ease,test){
+ utilityDimmer.rotation.z=2.3-4.6*s.panelLevel;
+ utilityLamps.forEach((lamp,i)=>lamp.material=test||s.lampTime>s.time?(i?amberLamp:greenLamp):offLamp);
  for(const {root:o,key:k,solid:pick} of mechanical){
   const move=(a,b)=>mix(a,b,ease*.84);
   if(s.body&&crewRig.limbs.some(a=>a.owner===s&&a.k===k&&s.time-a.start<a.duration*.34))continue;
+  if(k==='lampTest')o.rotation.x=move(o.rotation.x,s.lampTime>s.time?-.54:.42);
   if(k==='down')o.position.y=move(o.position.y,s.down?-.025:.077);
   if(k==='flap')o.position.y=move(o.position.y,.082-s.flap*.038);
   if(k==='brake'){o.rotation.z=move(o.rotation.z,s.brake?.7:0);o.position.z=move(o.position.z,s.brake?.041:.021)}
@@ -208,10 +235,10 @@ bevel(shell,instrument,0,-.974,-.724,.885,.693,.137,.033);
 bevel(shell,rubber,0,-.83,-1.092,1.85,1.224,.157,.03);
 bevel(shell,rubber,0,-1.14,-.213,1.925,.26,1.879,.058);
 bevel(shell,graphite,0,-.597,.575,1.67,1.42,.27,.14);
-bevel(shell,rubber,0,-.335,.25,.604,.95,.186,.082);
-bevel(shell,0x343935,0,-.27,.15,.536,.81,.116,.086);
-bevel(shell,0x3a403c,0,-.751,-.038,.665,.155,.613,.067);
-bevel(shell,graphite,0,.08,.273,.433,.42,.25,.059);
+bevel(shell,rubber,0,-.335,.394,.604,.95,.186,.082);
+bevel(shell,0x343935,0,-.27,.302,.536,.81,.116,.086);
+bevel(shell,0x3a403c,0,-.751,.012,.665,.155,.613,.067);
+bevel(shell,graphite,0,.08,.403,.396,.42,.25,.059);
 for(let side of [-1,1]){
  let x=side*.908;
  bevel(shell,instrument,x,-.755,-.12,.308,1.037,1.60,.076);
@@ -224,8 +251,6 @@ for(let side of [-1,1]){
   cyl(shell,boltColor,side*.748,-.176,z,.006,.006,.006,8);
   if(i%4===0){bevel(shell,steel,side*.712,-.24,z,.033,.054,.074,.009);box(shell,black,side*.692,-.241,z,.009,.012,.05)}
  }
- let harness=group(shell,side*.169,-.157,.069);harness.rotation.x=-.07;
- bevel(harness,0x3d453d,0,0,0,.083,.533,.029,.007);bevel(harness,steel,0,-.096,-.02,.099,.101,.024,.014);
  let pedal=group(cabin,side*.145,-.965,-.48);pedals.push(pedal);pedal.rotation.x=-.44;
  bevel(pedal,edge,0,0,0,.184,.198,.04,.016);
  for(let i=0;i<8;i++)box(pedal,black,0,-.077+i*.022,.022,.145,.009,.005);
@@ -295,50 +320,7 @@ for(let i of [-1,1]){
 }
 const plexi=new T.MeshStandardMaterial({color:0xbcd8db,metalness:.28,roughness:.29,transparent:true,opacity:.063,side:T.DoubleSide,depthWrite:false});
 bubble(bow,[[.035,.36,.081,.143],[.579,.746,.094,.821],[1.23,.76,.08,.89],[1.69,.63,.082,.74]],plexi,rubber,.012);
-// Project the sticker once onto the actual glazing triangles in canopy space.
-// The decal follows both the local curvature and the moving canopy hinge.
-function canopySticker(glass){
- const pos=glass.geometry.attributes.position;
- const center=vec(-.509,.21,.27),normal=vec(.76,-.22,.61).normalize();
- const right=vec().crossVectors(axisY,normal).normalize().applyAxisAngle(normal,-.245);
- const up=vec().crossVectors(normal,right);
- const positions=[],uv=[];
- function clip(poly,k,bound,sign){
-  const out=[];
-  if(!poly.length)return out;
-  let a=poly.at(-1),da=(a[k]-bound)*sign;
-  for(const b of poly){
-   const db=(b[k]-bound)*sign;
-   if(da*db<0)out.push(a.map((x,j)=>mix(x,b[j],da/(da-db))));
-   if(db>=0)out.push(b);
-   a=b;da=db
-  }
-  return out
- }
- // finish() has already expanded the glazing to a non-indexed triangle list.
- const v=vec();
- for(let i=0;i<pos.count;i+=3){
-  let poly=[];
-  for(let j=i;j<i+3;j++){
-   v.fromBufferAttribute(pos,j).sub(center);
-   poly.push([v.dot(right)/.114+.5,v.dot(up)/.076+.5,v.dot(normal)])
-  }
-  if(poly.every(p=>p[2]>.11)||poly.every(p=>p[2]<-.11))continue;
-  for(let k=0;k<2;k++)poly=clip(clip(poly,k,0,1),k,1,-1);
-  for(let j=2;j<poly.length;j++)for(const [u,w,depth] of [poly[0],poly[j-1],poly[j]]){
-   v.copy(center).addScaledVector(right,(u-.5)*.114).addScaledVector(up,(w-.5)*.076)
-    .addScaledVector(normal,depth+.00065);
-   positions.push(v.x,v.y,v.z);uv.push(u,w)
-  }
- }
- const geo=new T.BufferGeometry();
- geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
- geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
- const decal=mesh(bow,geo,new T.MeshBasicMaterial({map:flagTexture,side:T.DoubleSide}));
- decal.name='Canopy • Ay Yıldız';return decal
-}
 finish(bow,false);
-const glassFlag=canopySticker(bow.children.find(o=>o.material===plexi));
 const quadrant=group(cabin,-.652,-.454,-.343);
 quadrant.rotation.x=-PI/2;quadrant.rotation.y=.48;
 inspectPanel(quadrant,.094,.28,.01,.39);
@@ -553,10 +535,38 @@ let lastDisplay=-1,wasLive=false;
 // First person rig in the same coordinate system as the instruments.
 // Positive y on each sleeve runs along the bone. The knuckles point down -z.
 function buildCrew(){
- const rig=group(cabin),limbs=[],olive=0x4b533b,fold=0x343e2c,thread=0x60664c,hide=0x191d20,stitch=0x373c3c;
+ const rig=group(cabin),limbs=[],olive=0x39434b,fold=0x242b32,thread=0x59626a,hide=0x191d20,stitch=0x373c3c;
  const axis=vec(0,1,0),along=vec(),pole=vec(),joint=vec(),normal=vec(),targetPoint=vec();
  const pose=new T.Quaternion(),neutral=new T.Quaternion(),turn=new T.Quaternion(),rot=new T.Euler();
  const knot=(p,col,x,y,z,a,b,d)=>{const o=mesh(p,new T.SphereGeometry(1,10,7),col,x,y,z);o.scale.set(a,b,d);return o};
+ const watch=canvasTex(160,80,()=>{}),lcd=watch.image.getContext('2d');
+ let minute=-1;
+ const chest=group(rig,0,-.389,.083);
+ knot(chest,olive,0,-.025,0,.248,.306,.154);
+ bevel(chest,fold,0,-.018,-.068,.376,.436,.163,.044);
+ bevel(chest,hide,0,-.212,-.04,.444,.072,.19,.019);
+ bevel(chest,steel,0,-.212,-.145,.086,.061,.018,.009);
+ ring(chest,graphite,0,-.212,-.158,.021,.006);
+ for(const side of [-1,1]){
+  const x=side*.157;
+  knot(chest,olive,side*.21,.177,0,.102,.095,.107);
+  const web=group(chest,x,0,-.135);web.rotation.z=-side*.13;
+  bevel(web,0x171e22,0,0,0,.06,.412,.029);
+  for(const edge of [-1,1])box(web,thread,edge*.023,0,-.016,.0018,.434,.002);
+  bevel(web,steel,0,.046,-.019,.07,.065,.016);
+  box(web,hide,0,.046,-.028,.051,.045,.005);
+  for(const y of [.035,.057])box(web,boltColor,0,y,-.032,.055,.005,.004);
+  bevel(chest,olive,side*.076,-.111,-.161,.127,.121,.039,.013);
+  bevel(chest,fold,side*.076,-.077,-.183,.129,.045,.01);
+  knot(chest,steel,side*.076,-.085,-.19,.007,.007,.004)
+ }
+ const hose=new T.CatmullRomCurve3([vec(-.178,-.154,-.178),vec(-.235,-.045,-.231),vec(-.212,.101,-.206),vec(-.131,.218,-.165)]);
+ mesh(chest,new T.TubeGeometry(hose,32,.021,10),hide);
+ for(let j=0;j<38;j++){
+  const pt=hose.getPointAt(j/38),rib=ring(chest,fold,pt.x,pt.y,pt.z,.021,.0028,10);
+  rib.quaternion.setFromUnitVectors(vec(0,0,1),hose.getTangentAt(j/38))
+ }
+ finish(chest,false);
  function fabric(profile){
   const part=group(rig);
   for(let i=1;i<profile.length;i++){
@@ -585,15 +595,15 @@ function buildCrew(){
   finish(boot,false);
   const upper=fabric([[0,.087],[.14,.083],[.31,.079],[.44,.078],[.51,.075],[.79,.068],[.84,.072],[.89,.062],[1,.062]]);
   knot(upper,olive,0,1,0,.062,.185,.061);
-  if(side<0){
-   const patch=group(upper,.074,.44,0);patch.rotation.y=1.56;
-   box(patch,fold,0,0,0,.096,.205,.008);
-   flat(patch,flag,0,0,.005,.085,.168)
-  }
   finish(upper,false);
   const sleeve=fabric([[0,.061],[.12,.064],[.18,.068],[.22,.063],[.37,.065],[.45,.059],[.67,.054],[.71,.059],[.79,.047],[.83,.052],[.87,.045],[1,.041]]);
   cyl(sleeve,hide,0,.93,0,.043,.16,.046,12);
   cyl(sleeve,stitch,0,.883,0,.047,.035,.047,12);finish(sleeve,false);
+  if(side<0){
+   const casework=group(sleeve,0,.884,.049);
+   bevel(casework,hide,0,0,0,.067,.135,.016,.007);
+   flat(casework,new T.MeshBasicMaterial({map:watch}),0,0,.009,.054,.084)
+  }
   const hand=group(rig),palm=group(hand);
   knot(palm,hide,0,0,-.031,.054,.035,.067);
   bevel(palm,stitch,0,.027,-.038,.073,.018,.059,.008);
@@ -613,7 +623,7 @@ function buildCrew(){
   }
   limbs.push({side,upper,sleeve,hand,fingers,thigh,shin,boot,hip,x,knee,foot,shoulder:vec(.236*side,-.196,.081),aim:vec(),goal:vec(),wrist:vec(),start:-1,object:null,owner:null,kind:''})
  }
- const aliases={status:'page:2:7',angleUp:'vectorDial',angleDn:'vectorDial',flapUp:'flap',flapDn:'flap',miniNav:'map',range:'mapScale', 'eo:toggle':'page:2:11'};
+ const aliases={status:'page:2:7',angleUp:'vectorDial',angleDn:'vectorDial',flapUp:'flap',flapDn:'flap',range:'mapScale', 'eo:toggle':'page:2:11'};
  function reach(key,hit){
   if(s.cam||pause||help||!s.body||key==='mouse'||key==='throttle')return;
   const k=aliases[key]||(key.startsWith('adj:')?key.split(':')[1]:key);
@@ -629,6 +639,10 @@ function buildCrew(){
   }else if(obj)obj.getWorldPosition(targetPoint);else return;
   const arm=limbs[+(targetPoint.x>0)];
   const repeat=arm.k===k&&arm.owner===s&&s.time-arm.start<arm.duration*.7;
+  // Start a redirected reach from the current pose, avoiding a snap to the grip.
+  if(!repeat&&arm.owner===s&&s.time-arm.start<arm.duration){
+   arm.from=arm.wrist.clone();arm.pose=arm.hand.quaternion.clone()
+  }else if(!repeat)arm.from=null;
   arm.object=obj;arm.owner=s;arm.aim.copy(targetPoint);if(!repeat)arm.start=s.time;
   arm.kind=['vectorDial','down','flap','brake','open','fuelOn','engine'].includes(k)?'grip':knobs[k]?'twist':switchKeys.has(k)?'flick':'tap';
   if(repeat)arm.start=Math.max(arm.start,s.time-.45*arm.duration);
@@ -636,30 +650,46 @@ function buildCrew(){
  }
  function update(){
   rig.visible=s.body;if(!s.body)return;
+  const clock=Math.floor(weather.hour*60);
+  if(clock!==minute){
+   minute=clock;lcd.fillStyle='#121c1a';lcd.fillRect(0,0,160,80);
+   lcd.font='bold 48px monospace';lcd.fillStyle='#a5ebc3';lcd.textAlign='center';
+   lcd.fillText(stamp(clock),80,57);watch.needsUpdate=true
+  }
+  chest.position.y=-.389+.003*Math.sin(s.time*2.1)-.002*clamp(s.load-1,0,4);
+  chest.rotation.y=-.29*clamp(actualX/2.25,-1,1);
+  chest.rotation.x=-.05-.09*clamp(-actualY);
+  chest.updateMatrixWorld(true);
   for(const a of limbs){
    const {side,x,thigh,shin,boot,hip,knee,foot,shoulder,wrist,hand,object,kind}=a;
    const yaw=side*s.yawInput;
    knee.set(x,-.608+.009*yaw,-.276-.021*yaw);foot.set(.145*side,-.941,-.426-.047*yaw);
    bone(thigh,hip,knee);bone(shin,knee,foot);boot.position.copy(foot);boot.rotation.x=-.44;
-   shoulder.y=-.196+Math.sin(s.time*2.1)*.003;
+   shoulder.set(.236*side,.193,0).applyMatrix4(chest.matrixWorld);
    const left=side<0,grip=left?throttle:stick;
    grip.localToWorld(wrist.set(left?.014:.049,left?.135:.136,left?.04:.036));
    grip.getWorldQuaternion(pose);pose.multiply(neutral.setFromEuler(rot.set(left?-.12:.04,left?.09:.61,left?-.16:1.37)));
    let t=a.owner===s?(s.time-a.start)/a.duration:2;
-   if(object&&drag===a.k&&t>.49){a.start=s.time-a.duration*.49;t=.49}
+   if(a.owner===s&&object&&drag===a.k&&t>.49){a.start=s.time-a.duration*.49;t=.49}
    const weight=smooth(clamp(Math.min(t/.43,(1-t)/.4)));
    if(weight>0){
+    if(a.from&&t<.43){wrist.copy(a.from);pose.copy(a.pose)}
     if(object!==screenPlane)object.getWorldPosition(a.aim);
     object.getWorldQuaternion(turn);
     if(kind==='twist')turn.multiply(neutral.setFromEuler(rot.set(0,0,(t-.4)*1.3)));
     const depth=kind==='grip'?.088:kind==='tap'?.141:.119;
     normal.set(side*.029,kind==='grip'?.034:.003,depth).applyQuaternion(turn);
     a.goal.copy(a.aim).add(normal);wrist.lerp(a.goal,weight);
-    wrist.y+=Math.sin(PI*weight)*.075;pose.slerp(turn,weight)
+    wrist.y+=Math.sin(PI*weight)*.045;pose.slerp(turn,weight)
    }
    // Solve two segments in the shoulder/wrist plane, elbows out and down.
-   along.subVectors(wrist,shoulder);const length=along.length();along.normalize();
-   pole.set(.36*side,-1,.55);pole.addScaledVector(along,-pole.dot(along)).normalize();
+   along.subVectors(wrist,shoulder);
+   // Let the shoulder advance before limiting the hand to the reach envelope.
+   const extension=clamp(along.length()-.704,0,.09);
+   along.normalize();shoulder.addScaledVector(along,extension);
+   const length=clamp(shoulder.distanceTo(wrist),.119,.704);
+   wrist.copy(shoulder).addScaledVector(along,length);
+   pole.set(.15*side,-1,.61);pole.addScaledVector(along,-pole.dot(along)).normalize();
    const bend=Math.sqrt(Math.max(.001,.355**2-length*length*.25));
    joint.lerpVectors(shoulder,wrist,.5).addScaledVector(pole,bend);
    bone(a.upper,shoulder,joint);bone(a.sleeve,joint,wrist);

@@ -1,4 +1,4 @@
-# c0detnr Flight Systems · V8.9
+# c0detnr Flight Systems · V9.0
 
 Tarayıcıda çalışan F-35B VTOL uçuş simülatörü. WebGL 2 destekli bir tarayıcı yeterli, kurulum veya derleme gerekmez.
 
@@ -7,12 +7,12 @@ Tarayıcıda çalışan F-35B VTOL uçuş simülatörü. WebGL 2 destekli bir ta
 ./start.sh --port 8080    # 8000 portu doluysa
 ```
 
-Radyo olmadan oynamak için `index.html` dosyasını çift tıklaman da yeterli. Yerel radyo sunucusu Linux ve Python 3 ister. MP4 kliplerini `radio/` klasörüne koy.
+Radyo olmadan oynamak için `index.html` dosyasını çift tıklaman da yeterli. Yerel radyo sunucusu Python 3 ister. Windows’ta `start.bat` kullan. MP4 kliplerini `radio/` klasörüne koy.
 
-- [Kontroller, görevler ve puanlama](docs/kullanim.md)
-- [VX-35 Uçuş El Kitabı](manual/index.html)
+- [V9 kontrolleri ve serbest uçuş](docs/kullanim.md)
+- [Önceki sürümün VX-35 uçuş el kitabı](manual/index.html)
 - [Eski sürümler](legacy/README.md)
-- [itch.io'da yayınlama](itch/YAYINLAMA.md)
+- [V7 mağaza arşivi](itch/YAYINLAMA.md)
 
 VX-35 kurgusal bir oyun uçağıdır. Uçuş fiziği ve gösterge değerleri oyuna özgüdür.
 
@@ -23,7 +23,7 @@ index.html        Sayfa ve betiklerin yükleme sırası
 src/
   config.js       Ses, hava ve kamera ayarları
   core/           Sahne, uçuş fiziği, oyun döngüsü, tarayıcı içi test
-  cockpit/        Kokpit, ekranlar, HUD, menüler ve görevler, radyo
+  cockpit/        Kokpit, ekranlar, HUD, menüler, radyo
   aircraft/       Uçak modeli ve motor efektleri
   ship/           USS Gerald R. Ford
   stores/         Ekipman bölmesi ve görsel efektleri
@@ -61,6 +61,8 @@ Aşağıdaki dosyalar üretilir, elle düzenleme:
 node tests/game.test.cjs
 python3 -B tests/test_server.py
 ```
+
+Chrome ve Python Playwright ile görsel kontroller için `python tests/visual_v9.py screenshots` çalıştır. Dağıtım ZIP’ini `python tools/package_v9.py` oluşturur.
 
 Tarayıcı içi test için `index.html#test` aç.
 

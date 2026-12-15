@@ -14,8 +14,9 @@ import webbrowser
 
 
 ROOT = Path(__file__).resolve().parent
-DIRECTORY_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
-FILE_FLAGS = os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW
+if os.name != "nt":
+    DIRECTORY_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    FILE_FLAGS = os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW
 JS = "text/javascript; charset=utf-8"
 HTML = "text/html; charset=utf-8"
 SOURCE_TYPES = {".js": JS, ".css": "text/css; charset=utf-8"}
@@ -33,7 +34,7 @@ def resolve(parts):
     """Map URL parts to (file parts, content type), or None when the file is not public."""
     name = parts[-1]
     suffix = Path(name).suffix
-    if parts in {("",), ("index.html",), ("v89.html",)}:
+    if parts in {("",), ("index.html",), ("v89.html",), ("v9.html",)}:
         return ("index.html",), HTML
     if parts == ("vendor", "three.min.js"):
         return parts, JS
@@ -50,8 +51,26 @@ def resolve(parts):
     return None
 
 
+def windows_child(parent, name):
+    # Windows lacks dir_fd and O_NOFOLLOW. Reject devices and reparse points.
+    child = parent / name
+    if ":" in name or name.rstrip(" .") != name or child.is_reserved():
+        raise PermissionError(name)
+    if child.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+        raise PermissionError(name)
+    return child
+
+
 @contextmanager
 def open_directory(root, *names):
+    if os.name == "nt":
+        directory = Path(root)
+        for name in names:
+            directory = windows_child(directory, name)
+            if not directory.is_dir():
+                raise NotADirectoryError(name)
+        yield directory
+        return
     fd = os.open(root, DIRECTORY_FLAGS)
     try:
         for name in names:
@@ -102,7 +121,7 @@ class AstraHandler(BaseHTTPRequestHandler):
             return
 
         parts = tuple(path[1:].split("/")) if path.startswith("/") else ()
-        if not parts or any(part in {".", ".."} or "\\" in part or "\0" in part for part in parts):
+        if not parts or any((not part and path != "/") or part in {".", ".."} or "\\" in part or "\0" in part for part in parts):
             self.send_error(404)
             return
         target = resolve(parts)
@@ -113,7 +132,10 @@ class AstraHandler(BaseHTTPRequestHandler):
 
         try:
             with open_directory(self.root, *folders) as directory:
-                file_fd = os.open(name, FILE_FLAGS, dir_fd=directory)
+                if os.name == "nt":
+                    file_fd = os.open(windows_child(directory, name), os.O_RDONLY | os.O_BINARY)
+                else:
+                    file_fd = os.open(name, FILE_FLAGS, dir_fd=directory)
         except OSError:
             self.send_error(404)
             return

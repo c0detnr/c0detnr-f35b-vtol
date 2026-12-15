@@ -58,7 +58,7 @@ const updateEffects=(()=>{
  const geometry=new T.BufferGeometry();
  geometry.setAttribute('position',new T.Float32BufferAttribute(seeds,3));
  geometry.setAttribute('tail',new T.Float32BufferAttribute(ends,1));
- const travel=vec(),wind=vec(),speed={value:0},aspect={value:1},drip={value:0};
+ const travel=vec(),wind=vec(),speed={value:0},drip={value:new T.Vector2()};
  const rain=new T.LineSegments(geometry,new T.ShaderMaterial({
   transparent:true,depthWrite:false,
   uniforms:{travel:{value:travel},wind:{value:wind},wet:uniforms.wet,tint:uniforms.horizon},
@@ -72,32 +72,59 @@ const updateEffects=(()=>{
    void main(){gl_FragColor=vec4(mix(tint,vec3(.77,.88,1.),.62),a*(.15+.42*wet));}`
  }));
  scene.add(rain);rain.frustumCulled=false;rain.renderOrder=12;
- // Render behind the cockpit pass, so droplets never cover the instruments.
- const glass=flat(scene,new T.ShaderMaterial({
-  transparent:true,depthTest:false,depthWrite:false,
-  uniforms:{wet:uniforms.wet,dark:uniforms.dark,speed,aspect,drip},
-  vertexShader:`varying vec2 st;void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-  fragmentShader:`uniform float wet,dark,speed,aspect,drip;varying vec2 st;
+ // The curved canopy carries both stationary beads and travelling rivulets.
+ // Copy the exterior pass only when wet. Cabin depth masks the instruments.
+ const resolution=new T.Vector2(),background={value:null};
+ const glass=mesh(bow,bow.children.find(o=>o.material===plexi).geometry,new T.ShaderMaterial({
+  transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
+  uniforms:{wet:uniforms.wet,dark:uniforms.dark,speed,drip,background,resolution:{value:resolution},clock:uniforms.clock},
+  vertexShader:`varying vec3 pane;
+   void main(){pane=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec3 pane;
+   uniform float wet,dark,speed,clock;
+   uniform vec2 resolution,drip;
+   uniform sampler2D background;
+   vec3 bead(vec2 p,float motion){
+    vec2 id=floor(p);
+    vec3 r=fract(vec3(id.xyx)*vec3(.1031,.1030,.0973));
+    r+=dot(r,r.yzx+33.33);
+    r=fract((r.xxy+r.yxx)*r.zyx);
+    vec2 q=fract(p)-.5-(r.xy-.5)*.52;
+    q.x+=motion*.037*sin(clock*1.7+r.y*31.);
+    q.y*=1.-motion*.25;
+    float radius=mix(.052,.171,r.z*r.z)*(1.-speed*.28);
+    float d=length(q)/radius;
+    float fade=smoothstep(.14,.43,r.x)*smoothstep(.0,.14,wet);
+    return vec3(q/radius,1.)*fade*(1.-smoothstep(.78,1.06,d));
+   }
    void main(){
-    vec2 p=(st-.5)*vec2(aspect,1.);
-    p.x/=1.+speed*.28*p.y;
-    p.y+=drip;
-    vec2 cell=floor(p*27.);
-    float seed=fract(sin(dot(cell,vec2(21.75,73.12)))*4375.13);
-    vec2 q=fract(p*27.)-.5;
-    q.x+=(seed-.5)*.68;
-    q.y-=.23*sin(drip*7.+seed*41.);
-    float r=.065+.105*seed;
-    float d=length(q*vec2(1.,.88-speed*.46))/r;
-    float bead=1.-smoothstep(.69,1.04,d);
-    float rim=smoothstep(.52,.9,d)*bead;
-    float tail=(1.-smoothstep(.012,.032,abs(q.x)))*smoothstep(.0,.12,q.y)*(1.-smoothstep(.21,.46,q.y));
-    float a=(bead*.26+rim*.71+tail*.22)*smoothstep(.13,.55,seed)*smoothstep(.0,.37,st.y);
-    vec3 color=mix(vec3(.05,.11,.18),vec3(.88,.95,1.),smoothstep(-.04,.03,q.y));
-    gl_FragColor=vec4(color*(1.-dark*.42),a*min(1.,wet*1.65));
+    // Arc length across the vault, longitudinal distance down the canopy.
+    float across=atan(pane.x,max(.025,pane.y-.065))*.73;
+    vec2 uv=vec2(across,pane.z);
+    vec3 small=bead(uv*58.,0.);
+    vec3 large=bead((uv-drip)*vec2(24.,24./(1.+speed*2.)),1.);
+    vec3 drop=large.z>small.z?large:small;
+    vec2 grad=vec2(dFdx(drop.z),dFdy(drop.z));
+    if(drop.z<.005)discard;
+    vec2 normal=normalize(grad+vec2(.00001))*.35+drop.xy;
+    vec2 at=gl_FragCoord.xy/resolution;
+    vec3 color=texture2D(background,clamp(at+normal*.014,.001,.999)).rgb;
+    float rim=length(normal);
+    float glint=pow(max(0.,dot(normal,vec2(-.45,.89))),4.);
+    color=color*(.79-.36*rim)+vec3(.78,.91,1.)*(glint*.95+.08+rim*.28)*(1.-dark*.45);
+    gl_FragColor=vec4(color,drop.z*min(1.,wet*1.62));
    }`
- }),0,0,0,2,2);
- glass.frustumCulled=false;glass.renderOrder=13;
+ }));
+ glass.renderOrder=2;glass.name='Canopy water';
+ glass.onBeforeRender=()=>{
+  const {width,height}=renderer.domElement;
+  if(resolution.x!==width||resolution.y!==height){
+   resolution.set(width,height);background.value?.dispose();
+   const tex=background.value=new T.FramebufferTexture(width,height);
+   tex.minFilter=tex.magFilter=T.LinearFilter
+  }
+  renderer.copyFramebufferToTexture(background.value)
+ };
  glass.visible=rain.visible=false;
  return function update(dt){
   const power=smooth(clamp((s.power-.86)/.14))*smooth(clamp((s.thrust-.70)/.26));
@@ -116,14 +143,16 @@ const updateEffects=(()=>{
    }
   }else glow.color.setHex(0xff9948);
   rain.visible=weather.wet>0;
-  glass.visible=rain.visible&&cfg.windshieldDrops&&!s.cam&&s.canopy<.15;
+  glass.visible=rain.visible&&cfg.windshieldDrops&&!s.cam&&!optics.full;
   if(!rain.visible)return;
   wind.set(1.7,-19,2.3).sub(s.velocity);
   travel.addScaledVector(wind,dt);
   wind.multiplyScalar(.019).clampLength(.21,1.4);
   geometry.setDrawRange(0,2*Math.ceil((s.quality===0?470:s.quality===1?990:1550)*weather.wet));
   if(glass.visible){
-   aspect.value=camera.aspect;speed.value=clamp(s.v/125);drip.value+=dt*(.025-.24*speed.value)
+   speed.value=clamp(s.v/125);
+   drip.value.x+=dt*.037*Math.sin(s.bank);
+   drip.value.y+=dt*(.49*speed.value-.017*Math.cos(s.bank))
   }
  }
 })();

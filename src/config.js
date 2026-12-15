@@ -1,6 +1,7 @@
 window.ASTRA_CONFIG = {
   dayDurationSeconds: 90, // Bir tam gün döngüsünün süresi (saniye).
   autoTimeCycle: true, // Oyun saatini otomatik ilerletir.
+  randomWeather: true, // Random hour and 30% chance of rain on free flight launch.
   startHour: 12, // Başlangıç saati (0–23).
   rainEnabled: false, // Yağmuru etkinleştirir.
   rainIntensity: 0.5, // Yağmur yoğunluğu (0–1).

@@ -217,7 +217,7 @@ function animateHandles(ease,test){
   }
   pick.position.set(0,0,k==='vectorDial'?.093:.023).applyQuaternion(o.quaternion).add(o.position);pick.quaternion.copy(o.quaternion);
  }
- for(const light of gearLights)light.material=test?greenLamp:!s.live?offLamp:s.gear>.99?greenLamp:s.gear>.01?amberLamp:offLamp
+ for(const light of gearLights)light.material=test?greenLamp:!s.live?offLamp:gearState()==='DN'?greenLamp:gearState()==='UP'?offLamp:amberLamp
 }
 for(let side of [-1,1]){
  const board=group(cabin,side*.577,-.451,-.652),base=group(board);
@@ -446,7 +446,7 @@ function pick3D(x,y){
  if(b)return {point:hit.point.clone(),k:b.k,label:b.label,touch:true,panel:i,ratio:clamp((a-b.x)/b.w)}
 }
 function hudProfile(){
- return s.vtol||s.vector>.01?'VTOL':s.down&&!s.ground?'LANDING':'FLIGHT'
+ return s.vtol||s.vector>.01?'VTOL':s.gear>0&&!s.ground?'LANDING':'FLIGHT'
 }
 function refreshDisplays(){
  const saved=c;
@@ -497,9 +497,9 @@ function refreshDisplays(){
   read(s.hover?(side<0?'M/S':'AGL M'):side<0?'KTS':'FT',x,-77,32);
   read(side<0?'THR '+pct(s.thrust):s.vy.toFixed(1)+' M/S',x,81,33,green,207)
  }
- read(lift?'VEC '+Math.round(s.vector*90)+'°':landing?'GEAR '+(s.gear>.99?'DN':'…'):'G '+s.load.toFixed(1),-264,157,36);
+ read(lift?'VEC '+Math.round(s.vector*90)+'°':landing?'GEAR '+gearState():'G '+s.load.toFixed(1),-264,157,36);
  read('AGL '+groundHeight+' M',256,157,34,green,238);
- const note=s.stall?'STALL':s.hover?holdMode():s.brake?'PARK':s.mach>.84?'M '+s.mach.toFixed(2):s.hold?'ALT HOLD':burn>.1?'A/B':mode;
+ const note=s.stall?'STALL':s.hover?holdMode():s.brake?'PARK':s.mach>.84?'M '+s.mach.toFixed(2):s.hold?'ALT HOLD':burn>.1?'A/B':lift&&vectorState()||mode;
  read(note,0,157,34,s.stall?amber:green,163);
  c.restore();hTex.needsUpdate=true;c=saved
 }

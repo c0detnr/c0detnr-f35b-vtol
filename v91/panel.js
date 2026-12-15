@@ -60,8 +60,11 @@ function header(a,b,col=mint){
 function field(k,v,x,y,col=mint){
  digits(k,x,y,21,gray);digits(v,x,y+30,28,col)
 }
+// Both read the moving parts. The lever and the selected angle only show the command.
+const gearState=()=>s.gear===1?'DN':s.gear===0?'UP':'TRANS';
+const vectorState=()=>vectorMoving()?'TRANS':s.vector>0?'VTOL':'';
 function pfd(){
- const mode=s.stall?'STALL':s.hover?'HOVER':s.hold?'ALT HOLD':s.vector>.01?'VTOL':s.ground?'GROUND':s.assist?'ASSIST':'DIRECT';
+ const mode=s.stall?'STALL':s.hover?'HOVER':s.hold?'ALT HOLD':vectorState()||(s.ground?'GROUND':s.assist?'ASSIST':'DIRECT');
  header('HDG  '+String(heading()).padStart(3,'0')+'°',mode,s.stall?'#ff6947':mint);
  c.save();c.beginPath();c.rect(19,117,474,244);c.clip();c.translate(256,239);c.rotate(s.bank);c.translate(0,s.pitch*289);
  box2(-550,-850,1100,850,grad(-180,180,'#11406a','#206c9d','#66a5c8'));box2(-550,0,1100,850,grad(0,177,'#966f48','#67492f','#362b27'));line(-510,0,510,0,white,3);
@@ -278,8 +281,8 @@ function padCue(){
  circle(53+right*scale,52-forward*scale,5,color);
  digits(pad.id+'    /    '+(landed?'ON DECK':inside?'ALIGNED':'APPROACH'),108,22,16,color,'left');
  digits(Math.round(pad.distance)+' M    Δ '+Math.round(s.y-pad.y)+' M',108,51,17,lite,'left');
- const hint=landed?(s.brake?'PARKED':'P  /  BRAKE'):s.gear<.98?'G   /   GEAR':!inside?'ARROWS   /   MOVE':s.y-pad.y<12?'SHIFT + S   /   FINE':'S   /   DESCEND';
- digits(hint,108,81,14,s.gear<.98?amber:dim,'left');
+ const hint=landed?(s.brake?'PARKED':'P  /  BRAKE'):s.gear<1?(s.down?'GEAR TRANS':'G   /   GEAR'):!inside?'ARROWS   /   MOVE':s.y-pad.y<12?'SHIFT + S   /   FINE':'S   /   DESCEND';
+ digits(hint,108,81,14,s.gear<1?amber:dim,'left');
  c.restore()
 }
 function healthOverlay(){
@@ -373,7 +376,8 @@ function bevelUI(x,y,w,h,bg=ink8,edge=line8,r=9){
 }
 // All exterior symbology shares a single lower-left reference frame.
 function flightOverlay(){
- const scale=Math.min(H/530,Math.max(W/1650,Math.min(W/1180,1.04)));
+ // Sized in CSS pixels, then scaled to the canvas, so its density never changes the layout.
+ const px=W/innerWidth,scale=px*Math.min(innerHeight/530,Math.max(innerWidth/1650,Math.min(innerWidth/1180,1.04)));
  const green='#88ffad',ink='#031e17',nav=target(),bearing=nav.angle-s.heading;
  c.save();c.translate(151*scale,H-132*scale);c.scale(scale,scale);
  c.globalAlpha=.99-.17*weather.dark;
@@ -381,19 +385,21 @@ function flightOverlay(){
  function mark(x,y,X,Y,w=1.4){
   line(x,y,X,Y,ink,w+1.25);line(x,y,X,Y,green,w)
  }
- function label(v,x,y,size=13,align='center'){
+ function label(v,x,y,size=13,align='center',color=green){
   c.font='600 '+size+'px Consolas, "Liberation Mono", monospace';c.textAlign=align;c.textBaseline='middle';
   c.lineWidth=2.2;c.lineJoin='round';c.strokeStyle=ink;c.strokeText(v,x,y);
-  c.fillStyle=green;c.fillText(v,x,y)
+  c.fillStyle=color;c.fillText(v,x,y)
  }
  function ringAt(x,y,r,a=0,b=2*PI){arc(x,y,r,ink,a,b,2.7);arc(x,y,r,green,a,b,1.25)}
  const pad=n=>String(n).padStart(3,'0');
  const alarm=nextAlarm(),toast=performance.now()<until;
  const note=alarm?alarm.id:toast?msg:s.quick?'AUTO START':!s.engine&&s.guide?'K  QUICK START':'';
+ const top=note?-168:-132;box2(-140,top,280,118-top,'#03140f70');
  if(note)label(note.toUpperCase(),-128,-151,14,'left');
- label(s.hover?'HOV':s.ground?s.brake?'PARK':'TAXI':s.vtol?'VTOL':'FLY',-128,-116,15,'left');
+ const mode=s.hover?'HOV':s.ground?s.brake?'PARK':'TAXI':vectorState()||'FLY',gear=gearState();
+ label(mode,-128,-116,15,'left',mode==='TRANS'?amber:green);
  label('T '+Math.round(s.power*100)+'%',-128,-96,13,'left');
- label(s.gear>.98?'GEAR DN':s.gear>.02?'TRANSIT':'GEAR UP',128,-116,13,'right');
+ label('GEAR '+gear,128,-116,13,'right',gear==='TRANS'?amber:green);
  label('VEC '+Math.round(s.vector*90)+'°',128,-96,13,'right');
  c.save();c.translate(0,-47);
  for(const deg of [-60,-45,-30,-20,-10,0,10,20,30,45,60]){
@@ -401,14 +407,14 @@ function flightOverlay(){
  }
  c.save();c.rotate(s.bank);
  mark(-4,-54,0,-60);mark(4,-54,0,-60);c.restore();
- c.save();c.beginPath();c.arc(0,0,53,0,PI*2);c.clip();c.rotate(s.bank);
+ c.save();c.beginPath();c.arc(0,0,56,0,PI*2);c.clip();c.rotate(s.bank);
  for(let deg=-90;deg<=90;deg+=5){
   const y=(s.pitch/rad-deg)*2.8;if(Math.abs(y)>54)continue;
   for(const d of [-1,1]){
    const end=d*(deg===0?55:deg%10?19:29);
    if(deg<0)c.setLineDash([4,3]);
    mark(d*9,y,end,y,deg?1:1.8);c.setLineDash([]);
-   if(deg&&deg%10===0){mark(end,y,end,y+Math.sign(deg)*4);if(Math.abs(y)<29)label(Math.abs(deg),d*38,y,11)}
+   if(deg&&deg%10===0){mark(end,y,end,y+Math.sign(deg)*4);if(Math.abs(y)<29)label(Math.abs(deg),d*37,y)}
   }
  }
  c.restore();
@@ -424,7 +430,7 @@ function flightOverlay(){
   label(d<0?'KT':'FT',x,-72);label(d<0?knots():feet(),x,-48,20);
   mark(x-32,-34,x+32,-34);mark(x-32,-34,x-32,-39);mark(x+32,-34,x+32,-39);
   label(d<0?'M '+s.mach.toFixed(2):(s.vy>0?'+':'')+Math.round(s.vy*196.85),x,-20);
-  label(d<0?s.load.toFixed(1)+' G':'FPM',x,-3,12)
+  label(d<0?s.load.toFixed(1)+' G':'FPM',x,-3)
  }
  label(pad(heading())+'°',0,16,18);
  mark(-4,29,0,34);mark(4,29,0,34);
@@ -433,7 +439,7 @@ function flightOverlay(){
  for(let i=0;i<360;i+=5){
   const a=i*rad-s.heading;if(Math.cos(a)<.695)continue;
   c.save();c.rotate(a);mark(0,-105,0,i%15?-99:-95);
-  if(!(i%30))label(i%90?i:'NESW'[i/90],0,-84,12);
+  if(!(i%30))label(i%90?i:'NESW'[i/90],0,-84);
   c.restore()
  }
  const delta=Math.atan2(Math.sin(bearing),Math.cos(bearing));
@@ -441,7 +447,7 @@ function flightOverlay(){
  mark(0,-105,-4,-113,2);mark(0,-105,4,-113,2);mark(-4,-113,4,-113,2);c.restore();
  const wind=Math.hypot(s.wind.x,s.wind.z);
  if(wind>.2){
-  label(Math.round(wind*1.944)+' KT',127,46,12,'right');
+  label(Math.round(wind*1.944)+' KT',127,46,13,'right');
   c.save();c.translate(110,24);c.rotate(Math.atan2(s.wind.x,-s.wind.z)-s.heading);
   mark(0,8,0,-8);mark(0,-8,-4,-3);mark(0,-8,4,-3);c.restore()
  }
@@ -630,7 +636,7 @@ function overlays(){
 // The diamond shows the mouse command. The small ring tracks the animated
 // cockpit stick, including trim, keyboard input and hover damping.
 function drawYoke(){
- const unit=Math.min(W/850,H/540,Math.max(.86,Math.min(W/1440,H/840)));
+ const unit=W/innerWidth*Math.min(innerWidth/850,innerHeight/540,Math.max(.86,Math.min(innerWidth/1440,innerHeight/840)));
  const green='#92ffb3',edge='#03251c',r=35;
  c.save();c.translate(W-unit*78,H-unit*79);c.scale(unit,unit);
  c.lineJoin='round';c.lineCap='round';
@@ -695,7 +701,7 @@ function draw(){
  ui.style.cursor=b?'pointer':stickActive()?'none':drag?'grabbing':'default';
  if(!s.cam&&!pause&&!help&&!s.clean&&b?.label&&!b.touch&&performance.now()>=dialUntil){
   const key=knobs[b.k],value=b.k==='vectorDial'?s.vectorGoal+'°':b.k==='flap'?['UP','1','2','FULL'][s.flap]:key==='lightMode'?lightModes[s.lightMode]:key==='range'?s.range+' KM':
-   key?pct(s[key]):typeof s[b.k]==='boolean'?(s[b.k]?'ON':'OFF'):b.k==='timer'?elapsedText():'';
+   key?pct(s[key]):b.k==='down'?gearState():typeof s[b.k]==='boolean'?(s[b.k]?'ON':'OFF'):b.k==='timer'?elapsedText():'';
   c.save();c.scale(U,U);c.shadowColor='#00140b';c.shadowBlur=4;
   const detail=b.label.toUpperCase()+(value?'   /   '+value:'');
   digits(detail,26,H/U-30,16,'#a0ffbb','left');c.restore()

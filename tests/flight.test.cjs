@@ -3,12 +3,10 @@ const {assert,noop}=require('./harness.cjs');
 const {test}=require('node:test');
 const ready=new Promise(setImmediate);
 const switches=['assist','level','damper','takeoff','hover','hold','guide','parkAuto'];
-// Assist choices are settings and survive a reset, so each flight states what it wants.
 const press=(code,shiftKey=false)=>{onkeydown({code,shiftKey,preventDefault:noop});onkeyup({code})};
 const fly=(seconds,pilot)=>{for(let i=0;i<seconds*10&&!s.crash;i++){pilot?.();advanceClock(.1)}};
 const launch=(id,assist=false)=>{
- action('desk:pick-'+id);action('desk:launch');
- if(s.assist!==assist)action('assist')
+ startFlight({start:id,assists:{assist}})
 };
 const unassisted=()=>switches.every(k=>!s[k]);
 const nose=()=>vec(0,0,-1).applyQuaternion(s.orientation);
@@ -74,8 +72,7 @@ test('ASSIST holds a coordinated turn up to 60 degrees and leaves steeper bank t
 
 test('all 14 starts begin balanced and can be flown by hand',async()=>{
  await ready;
- action('desk:home');draw();
- const ids=hits.filter(o=>o.k.startsWith('desk:pick-')).map(o=>o.k.slice(10));
+ const ids=flightStarts.map(f=>f.id);
  assert.equal(ids.length,14);
  for(const id of ids){
   launch(id);s.windOn=true;assert(unassisted(),id);

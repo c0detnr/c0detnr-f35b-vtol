@@ -12,8 +12,8 @@ const weather=(()=>{
  const night=preset(0,0x040c24,0x354973,0x35446c,0x081831,0x91bcff,0x779bde,[.18,.5,-1],.94,.72,1);
  const stops=[[0,night],[4,night],[6,pink],[10,day],[14,day],[18,sunset],[21,night],[24,night]];
  const modes={DAY:day,SUNSET:sunset,PINK:pink,NIGHT:night};
- const random=window.ASTRA_CONFIG?.randomWeather && !new URLSearchParams(location.search).has('start') && location.hash!=='#test';
- let hour=random?Math.random()*24:cfg.startHour,mode=cfg.autoTimeCycle?'AUTO':'HOLD',rain=random?Math.random()<.3:cfg.rainEnabled,wet=0;
+ const dayLength=300;
+ let hour=12,mode='DAY',rain=false,wet=0;
  const hemi=scene.children.find(o=>o.isHemisphereLight),inside=cabin.children.find(o=>o.isHemisphereLight);
  const water=uniforms,lightTint=new T.Color(),storm=rgb(0x8697aa);
  for(const k of ['sky','horizon','cloud','sea'])water[k]={value:day[k].clone()};
@@ -31,12 +31,14 @@ const weather=(()=>{
  geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
  const runway=new T.Points(geometry,new T.PointsMaterial({size:2.55,sizeAttenuation:false,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
  scene.add(runway);
+ // The sky of a new or restored flight. Rain starts at full strength.
+ function begin(k,h=12,wetNow=false){mode=k;hour=h;rain=wetNow;wet=rain?cfg.rainIntensity:0;tick(0)}
  function command(k){
   if(k==='RAIN')rain=!rain;
   else if(k==='AUTO'||modes[k])mode=k
  }
  function tick(dt){
-  if(mode==='AUTO')hour=(hour+dt*24/cfg.dayDurationSeconds)%24;
+  if(mode==='AUTO')hour=(hour+dt*24/dayLength)%24;
   let i=1;while(stops[i][0]<hour)i++;
   const a=modes[mode]||stops[i-1][1],b=modes[mode]||stops[i][1];
   const u=(hour-stops[i-1][0])/(stops[i][0]-stops[i-1][0]),f=u*u*(3-2*u);
@@ -59,5 +61,5 @@ const weather=(()=>{
   runway.visible=dark>.04;runway.material.opacity=dark
  }
  tick(0);
- return {tick,command,get mode(){return mode},get rain(){return rain},get hour(){return hour},get wet(){return wet},get dark(){return water.dark.value}}
+ return {tick,begin,command,get mode(){return mode},get rain(){return rain},get hour(){return hour},get wet(){return wet},get dark(){return water.dark.value}}
 })();

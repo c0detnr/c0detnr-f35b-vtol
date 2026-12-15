@@ -79,19 +79,19 @@ setImmediate(async()=>{
  ui.onwheel({...dial,deltaY:1,preventDefault:noop});assert(Math.abs(s.brightness-.7)<.001);
  console.log('PASS four cameras, Shift preset, captured horizontal/vertical drag, wheel and screen brightness');
  for(const z of zones)assert(!z.some(b=>['SET','WX'].includes(b.label)));
- if(weather.rain)weather.command('RAIN');
- weather.tick(3);
+ assert(!weather.rain&&weather.mode==='DAY');
+ weather.command('AUTO');
  const initial=weather.hour;
- for(let i=0;i<90*60;i++)weather.tick(1/60);
+ for(let i=0;i<300*60;i++)weather.tick(1/60);
  assert(Math.abs(weather.hour-initial)<1e-8);
- desk.handle('wx-NIGHT');weather.tick(15);assert.equal(weather.dark,1);
+ weather.command('NIGHT');weather.tick(15);assert.equal(weather.dark,1);
  assert(Math.abs(weather.hour-initial)<1e-8);
- desk.handle('wx-RAIN');weather.tick(2);render3d(s,.05);assert(weather.wet>.49);
+ weather.command('RAIN');weather.tick(2);render3d(s,.05);assert(weather.wet>.49);
  const drops=bow.getObjectByName("Canopy water");
  assert.equal(drops.geometry,bow.children.find(o=>o.material===plexi).geometry);
  assert(drops.visible);
- desk.handle('wx-AUTO');weather.tick(3.75);assert(Math.abs(weather.hour-(initial+1)%24)<1e-8);
- desk.handle('wx-RAIN');weather.tick(3);assert.equal(weather.wet,0);
+ weather.command('AUTO');weather.tick(12.5);assert(Math.abs(weather.hour-(initial+1)%24)<1e-8);
+ weather.command('RAIN');weather.tick(3);assert.equal(weather.wet,0);
  weather.command('NIGHT');weather.tick(0);viewPreset(7);s.power=1;render3d(s,.01);
  assert.equal(burn,0,'No flame before spool');
  advanceClock(2.5);render3d(s,1);
@@ -125,7 +125,7 @@ setImmediate(async()=>{
  viewPreset(3);s.pages[0]=8;render3d(s,.1);
  assert(labels.includes('NO MEDIA'));assert(radio.video.paused);
  console.log('PASS unsupported and empty media, pause');
- console.log('PASS weather modes, 90 s cycle, AUTO resume, rain, full throttle and engine off');
+ console.log('PASS weather modes, 5 minute day, AUTO resume, rain, full throttle and engine off');
  // V3-specific coverage. The older V4 HTML can still use the shared checks above.
  if(typeof airParts==='undefined')return;
  const key=(code,shiftKey=false)=>onkeydown({code,shiftKey,preventDefault:noop});
@@ -169,9 +169,8 @@ setImmediate(async()=>{
  for(let i=0;i<2;i++){ui.onpointerdown(rightMouse);ui.onpointerup(rightMouse)}
  assert.equal(lookX,0);assert.equal(view,1);
  console.log('PASS eight views, optical zoom, Tab, panel focus, dials, view restore and recenter');
- key('Escape');action('desk:Interface');draw();assert(pause);
- const menu=hits.find(h=>h.k==='menu:hudSize:1');assert(menu);
- ui.onpointerdown({clientX:menu.x+5,clientY:menu.y+5,button:0});
+ key('Escape');draw();assert(pause);
+ adjust('hudSize',1);
  assert.equal(s.hudSize,150);key('Escape');render3d(s,1);
  assert.equal(hudGlass.scale.x,1.5);
  assert.equal(hudProfile(),'FLIGHT');s.ground=false;assert.equal(hudProfile(),'LANDING');
@@ -236,7 +235,7 @@ setImmediate(async()=>{
 });
 function checkV7(assert){
 
- assert(s.cam&&s.engine&&!s.ground&&worldAtlasV5.freeFuel&&view===5);
+ assert(s.cam&&s.engine&&!s.ground&&s.freeFuel&&view===5);
  render3d(s,.016);draw();
  assert(Math.abs(s.v-190)<.01&&s.y>130);
  action('map');assert.equal(s.pages[1],1);
@@ -402,10 +401,7 @@ function checkCamera(assert){
 
 function checkEight(){
  function stepClock(dt){advanceClock(dt);render3d(s,dt);draw()}
- assert(!desk.home&&!pause);action('desk:home');stepClock(0);
- for(const k of ['Controls','Interface','Environment','Flight']){action('desk:'+k);draw()}
- assert(hits.some(o=>o.k==='desk:launch'));
- action('desk:pick-road');action('desk:launch');s.windOn=false;
+ assert(!pause);startFlight({start:'road',freeFuel:true});s.windOn=false;
  checkV7(assert);
  action('reset');action('quick');stepClock(11);viewPreset(2);stepClock(.5);
  ui.setPointerCapture=noop;
@@ -457,7 +453,7 @@ function checkEight(){
 
 function checkHealth(){
  const launch=()=>{
-  action('desk:pick-approach');action('desk:launch');action('hover');
+  startFlight({start:'approach'});action('hover');
   assert(s.hover&&s.engine&&s.fuel===100&&!s.health.leak);
   s.fuel=18;s.freeFuel=false;impactDamage(5.35);evaluateAlerts()
  };
@@ -523,11 +519,8 @@ function checkHealth(){
 }
 
 function checkWorld84(){
- action('desk:home');draw();
- const spots=hits.filter(o=>o.k.startsWith('desk:pick-'));
- assert.equal(spots.length,14);
- assert(spots.some(o=>o.k==='desk:pick-port')&&spots.some(o=>o.k==='desk:pick-isles'));
- action('desk:pick-port');action('desk:launch');action('hover');action('guide');s.windOn=true;
+ assert.equal(flightStarts.length,14);
+ startFlight({start:'port'});action('hover');action('guide');s.windOn=true;
  assert(s.cam&&s.hover&&s.engine&&s.down);
  assert.equal(hudDestination().name,'H4');assert.equal(approachPad().distance,336);
  render3d(s,.5);draw();
@@ -616,7 +609,7 @@ function checkPulse(){
  assert.equal(Number(state.get('cfs88.pulse')),pulseGame.status.score);
  draw();click('pulse:again');key('Tab');pulseGame.advance(46);draw();
  assert(pulseGame.status.done&&!pulseGame.status.hits);
- key('Escape');assert(!desk.home&&!pause&&!optics.full&&!pulseGame.active);action('reset');
+ key('Escape');assert(!pause&&!optics.full&&!pulseGame.active);action('reset');
  console.log('PASS Pulse menu, mouse, keyboard, 12 hits, timer, record, restart and flight isolation')
 }
 
@@ -653,13 +646,13 @@ function checkFormation(){
  assert(!ocean.frustumCulled&&ocean.material.fragmentShader.includes('dFdx(p)'));
  assert(ocean.material.fragmentShader.includes('ray=normalize(wp)'));
  console.log('PASS formation flight, low bridge pass, airport, volcanic rim, sea projection and world seeds');
- key('F10');assert(!desk.home&&!pause);action('reset');
+ key('F10');assert(!pause);action('reset');
 }
 
 function checkFreeFlight(){
  const key=code=>{onkeydown({code,preventDefault:noop});onkeyup({code})};
  function spawn(){
-  assert(!pause&&!help&&!desk.home&&!s.cam&&view===1&&s.ground&&s.brake);
+  assert(!pause&&!help&&!s.cam&&view===1&&s.ground&&s.brake);
   assert(s.open&&!s.engine&&!s.live&&!s.bat&&surface(s.x,s.z)===0);
   assert(!s.mouse&&!s.pitchInput&&!s.rollInput);
   render3d(s,.016);

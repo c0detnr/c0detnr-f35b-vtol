@@ -852,7 +852,7 @@ const hoverWash=(()=>{
   }
   function start(s,mode=params.get('start')||'road'){
     if(mode==='formation'){s.formation=true;mode='isles'}
-    if(mode==='return'||mode==='approach'){approachStart();return}
+    if(mode==='return'||mode==='approach'){approachStart();trimStart();return}
     if(!['rift','ember','runway','port','isles','bay','high','roof','snow','road','river'].includes(mode))return;
     Object.assign(s,{engine:true,open:false,canopy:0,bat:true,bus:true,avionics:true,
       fuelOn:true,live:true,charge:100,rpm:1,boot:3,ground:false,brake:false,airTime:3,
@@ -896,6 +896,7 @@ const hoverWash=(()=>{
     s.mach=s.v/Math.sqrt(1.4*287.05*(288.15-.0065*clamp(s.y,0,11000)));
     s.sonicReady=s.mach<1;
     viewPreset(5);elev=mode==='port'?.42:mode==='roof'?.91:mode==='high'?.72:.21;distance=28;
+    trimStart();
   }
-  return {ready:()=>patches.has("terrain")&&!active,render,map,start,padNear,contact:g.contact,freeFuel:(params.get('fuel')||'free')==='free'};
+  return {ready:()=>patches.has("terrain")&&!active,render,map,start,padNear,contact:g.contact};
 })();

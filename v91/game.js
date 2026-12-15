@@ -49,12 +49,19 @@ function stickActive(){return flyingMouse()&&!pause&&!help&&!s.crash&&!pulseGame
 // when supported. Ordinary pointer events remain usable in embedded browsers.
 function syncFlightPointer(capture=false){
  if(!stickActive()){
-  if(document.pointerLockElement===ui)document.exitPointerLock();
+  releasePointer()
  }else if(capture&&document.pointerLockElement!==ui&&ui.requestPointerLock){
   try{ui.requestPointerLock()?.catch(()=>{})}catch{}
  }
 }
-document.onpointerlockchange=()=>syncFlightPointer();
+// The browser takes Escape to free a captured mouse, so losing the capture opens the pause menu.
+let releasing=false;
+function releasePointer(){if(document.pointerLockElement===ui){releasing=true;document.exitPointerLock()}}
+document.onpointerlockchange=()=>{
+ if(document.pointerLockElement){syncFlightPointer();return}
+ if(!releasing&&stickActive())run('pause');
+ releasing=false
+};
 function moveStick(dx,dy){
  const gain=s.sensitivity/(innerHeight*.28);
  s.stickX=clamp(s.stickX+dx*gain,-1,1);
@@ -384,14 +391,11 @@ const optics=(()=>{
    if(pulseGame.active){
     const entry=arcadeEntry;arcadeEntry=null;pulseGame.stop();keys={};hits=[];
     expand(entry.full);lastFrame=-Infinity;
-    if(entry.menu){action('reset');desk.handle('home')}
     return
    }
-   if(help||s.crash||pause&&!desk.home)return;
-   const menu=desk.home;
-   if(menu){action('reset');worldAtlasV5.start(s,'isles');s.display=true}
+   if(help||s.crash||pause)return;
    if(!available()||s.boot<2.5){say('PULSE   /   CHECK AVIONICS');return}
-   arcadeEntry={menu,full};keys={};hits=[];drag='';pulseGame.start();expand(true);
+   arcadeEntry={full};keys={};hits=[];drag='';pulseGame.start();expand(true);
    lastFrame=-Infinity;return
   }
   if(key==='toggle')return toggle();
@@ -578,17 +582,12 @@ function render3d(s,dt){
     L=distance*(1.11+.2*Math.cos(t*.31))*Math.cos(tilt)
    }
    followGoal.set(-Math.sin(a)*L,view===12?L*Math.tan(tilt):distance*Math.sin(tilt),Math.cos(a)*L);
-   if(desk.home&&view===5&&s.ground){
-    const sweep=orbit+.24*Math.sin(performance.now()*.00021);
-    followGoal.x=-Math.sin(sweep)*L;followGoal.z=Math.cos(sweep)*L
-   }
    if(view===5)followGoal.y-=distance*clamp(s.pitch*.58,-.155,.17);
-   followOffset.lerp(followGoal,desk.home||changed||!cfg.cameraSmoothing?1:1-Math.exp(-dt*8));
+   followOffset.lerp(followGoal,changed||!cfg.cameraSmoothing?1:1-Math.exp(-dt*8));
    camera.position.copy(followOffset).add(p);
    const limit=surface(camera.position.x,camera.position.z)>=0?deck:worldAtlasV5.contact(camera.position.x,camera.position.z,camera.position.y).y;
    camera.position.y=Math.max(limit+.31,camera.position.y);
    camera.lookAt(p.x,p.y+.34,p.z);
-   if(desk.home&&view===5)camera.rotateY(.245);
    if(view===5)camera.rotateZ(-s.bank*.13)
   }
   if(motion)camera.rotateX(jitter*.56-.0018*s.springV);
@@ -844,9 +843,9 @@ function run(k,touchInput=false,hit=null){
  if(k==='performance'){perfVisible=!perfVisible;if(perfVisible)flightPerf.benchmark();return}
  lastPress=k;pressEnd=performance.now()+155;lastDisplay=-1;if(k.startsWith('rd:'))sound(touchInput?'page:touch':'button');
  if(k==='preview'||k==='flares')sound();
- action(k);
+ if(k==='reset')startFlight();else action(k);
  syncFlightPointer(['mouse','pause','help','status'].includes(k));
- if(k==='pause'||k==='help'||k==='reset'||k.startsWith('desk:'))radio.syncPause();
+ if(k==='pause'||k==='help')radio.syncPause();
  if(k!=='preview'&&k!=='flares'&&!k.startsWith('rd:'))sound(touchInput?'page:touch':k);
  if(k.startsWith('adj:'))showDial(k.split(':')[1]);else if(k.startsWith('angle')||k.startsWith('flap'))showDial(k)
 }
@@ -870,7 +869,7 @@ window.onkeydown=e=>{
   if(cmd){e.preventDefault();if(!e.repeat)pulseGame.input(cmd)}
   return
  }
- if(e.code==='F9'&&!help&&(!pause||desk.home)){
+ if(e.code==='F9'&&!help&&!pause){
   e.preventDefault();if(!e.repeat)optics.command('arcade');return
  }
  if(e.code==='KeyH'&&s.cam&&!e.shiftKey&&!pause&&!help&&!optics.full){
@@ -881,7 +880,6 @@ window.onkeydown=e=>{
   if(e.code==='Tab'){e.preventDefault();return}
   if(!['F4','F1','F2','Home','KeyQ','Slash','KeyR'].includes(e.code)&&e.code in bindings)return
  }
- if(!e.repeat&&desk.home&&!help&&e.code==='Enter'){run('desk:launch');return}
  if(e.code==='Tab'&&!pause&&!help&&!s.crash){e.preventDefault();if(!e.repeat){inspect(true);syncFlightPointer()}return}
  if(e.code in bindings||e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
  if(e.code==='KeyY'&&(pause||help||inspection||reading||s.crash))return;
@@ -892,7 +890,7 @@ window.onkeydown=e=>{
  keys[e.code]=true
 };
 window.onkeyup=e=>{keys[e.code]=false;if(e.code==='KeyR')resetHeld=null;if(e.code==='Tab'){inspect(false);syncFlightPointer(true)}};
-window.onblur=()=>{if(document.pointerLockElement===ui)document.exitPointerLock();if(pulseGame.active)pulseGame.input('exit');inspect(false);neutralStick();rightClick=null;keys={};resetHeld=null;drag='';if((s.engine||s.quick)&&!help&&!s.crash)pause=true;radio.syncPause();if(audio)audio.tick(false)};
+window.onblur=()=>{releasePointer();if(pulseGame.active)pulseGame.input('exit');inspect(false);neutralStick();rightClick=null;keys={};resetHeld=null;drag='';if((s.engine||s.quick)&&!help&&!s.crash)pause=true;radio.syncPause();if(audio)audio.tick(false)};
 ui.oncontextmenu=e=>e.preventDefault();
 function coord(e){pointer={x:e.clientX*W/innerWidth,y:e.clientY*H/innerHeight}}
 ui.onpointerdown=e=>{
@@ -1024,13 +1022,14 @@ function frame(now){
  if(audio)audio.tick(!pause&&!help&&!s.crash);
  radio.syncPause();
  radio.updateAudio();
- if(menu.open){requestAnimationFrame(frame);return}
+ menu.sync();
+ if(menu.covers){requestAnimationFrame(frame);return}
  render3d(s,dt);draw();holdReset(Math.min(elapsed,.25));flightPerf.end();performanceOverlay(now);requestAnimationFrame(frame)
 }
-// shortcut: wraps the world starts from here, call trimStart() at the end of start() in world.js when that file is next edited.
-const placeFlight=worldAtlasV5.start;
-worldAtlasV5.start=(...args)=>{placeFlight(...args);trimStart()};
-desk.start();
+// ?start=<id of a start> flies at once, ?start=pulse opens the arcade game, #test needs an airborne aircraft.
+const linked=new URLSearchParams(location.search).get('start');
+startFlight({start:linked==='pulse'?'isles':location.hash==='#test'?'road':linked});
+if(linked==='pulse')optics.command('arcade');
 // Render the actual initial passes behind the cover, including the first terrain
 // upload. Keep physics stopped until the world is ready or the time budget ends.
 function prepareFlight(){

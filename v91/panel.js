@@ -526,108 +526,15 @@ const formationScene=(()=>{
  }
 })();
 
-const desk=(()=>{
- let home=false,section='Flight',selection='deck';
- const flights=[['rift','RED STRAIT','Canyon  /  Low pass'],['ember','EMBER ISLAND','Volcanic lake'],['runway','KÖRFEZ AIRPORT','Runway flyover'],['formation','F-16 FLIGHT','Wingman  /  Free flight'],['port','HARBOUR','Körfez  /  Offshore deck H4'],['isles','ISLANDS','South channel  /  Flyover'],['approach','FORD APPROACH','Hover  /  Flight deck'],['deck','CARRIER','Ford  /  Cold start'],['roof','ROOFTOP','Hover  /  Precision landing'],['road','HIGHWAY','Low flight  /  Cruise'],['bay','GULF','Coastline  /  Approach'],['snow','HIGHLANDS','Snow  /  Mountain flight'],['high','HIGH ALTITUDE','Cruise  /  10 600 m'],['river','VALLEY','River  /  Low flight']];
- const cats=['Flight','Interface','Environment','Controls'];
- function start(){
-  const mode=new URLSearchParams(location.search).get('start');
-  if(mode==='pulse'){home=true;pause=true;optics.command('arcade');return}
-  action('reset');
-  if(mode||location.hash==='#test')worldAtlasV5.start(s);
- }
- function handle(k){
-  if(k==='arcade'){optics.command('arcade');return}
-  if(k==='back'){home=false;section='Flight';pause=false;help=false;radio.syncPause();return}
-  if(k.startsWith('pick-')){if(flights.some(([id])=>id===k.slice(5)))selection=k.slice(5)}
-  else if(k==='launch'){
-   const wind=s.windOn;
-   action('reset');
-   worldAtlasV5.start(s,selection);
-   s.windOn=wind;
-   if(selection==='roof'){viewPreset(1);s.pages=[1,0,5]}
-   radio.syncPause()
-  }else if(k==='home'){home=true;pause=true;help=false;section='Flight'}
-  else if(k.startsWith('wx-')){weather.command(k.slice(3));weather.tick(0)}
-  else section=k
- }
- function render(w,h){
-  hits=[];c.save();
-  const g=c.createLinearGradient(0,0,w,0);
-  g.addColorStop(0,'#040c12fc');g.addColorStop(.33,'#07151be8');g.addColorStop(.69,'#06141a69');g.addColorStop(1,'#06141a1f');
-  box2(0,0,w,h,g);
-  const current=help?'Controls':section;
-  c.translate(62,(h-750)*.5);
-  for(let i=0;i<3;i++)poly([[i*12,34],[i*12+17,6],[i*12+25,6],[i*12+8,34]],i===2?amber:ice);
-  text('c0detnr',64,20,30,lite,'left',800);text('Flight Systems',211,21,23,dim,'left',500);
-  digits('V9.1',591,23,16,ice,'right');line(0,56,594,56,line8);
-  const incident=s.crash&&!home;
-  text(incident?'Flight ended':help?'Flight guide':home?'Free flight':'Flight paused',0,113,54,lite,'left',700);
-  function key(id,label,l,t,width,height,active=false,primary=false){
-   const hot=hovered===id;
-   bevelUI(l,t,width,height,hot?'#d9f8ff':primary?ice:active?'#204150':'#08181fdb',hot||primary?ice:active?'#6abec9':line8,7);
-   digits(label,l+width/2,t+height/2+1,16,hot||primary?blackInk:active?ice:lite);hit(id,l,t,width,height,'')
-  }
-  if(incident){
-   digits(s.crash.toUpperCase(),1,212,24,amber,'left');
-   key('reset','RETURN TO DECK',0,296,271,58,true,true);key('desk:home','FLIGHT SELECT',284,296,286,58)
-  }else{
-   if(!help)cats.forEach((name,i)=>key('desk:'+name,name==='Flight'?'FLIGHT':name.toUpperCase(),i*150,167,144,42,current===name));
-   if(current==='Flight'){
-    if(home){
-     flights.forEach(([id,name,desc],i)=>{
-      const yy=220+Math.floor(i/2)*61,xx=(i%2)*300,k='desk:pick-'+id,active=id===selection;
-      bevelUI(xx,yy,293,56,active?'#183743':hovered===k?'#132a39':'#07151ded',active?ice:line8,5);
-      if(active)box2(xx,yy+7,3,42,ice);
-      digits(name,xx+14,yy+17,16,active?ice:lite,'left');
-      text(desc,xx+14,yy+39,14,dim,'left',500);hit(k,xx,yy,293,56,'')
-     })
-    }else{
-     digits('M.E.T.   /   '+(s.ground?'GROUND':s.hover?holdMode():liftMode()),0,262,20,ice,'left');
-     [['Flight time',Math.floor(s.time/60)+' MIN'],['Fuel remaining',pct(s.fuel/100)],['Vertical speed',s.vy.toFixed(1)+' M/S'],['Airframe',caution()||'NOMINAL'],['Landings',s.landings]].forEach(([l,v],i)=>{
-      text(l,0,320+i*52,19,dim,'left');digits(String(v),590,320+i*52,19,lite,'right');line(0,344+i*52,590,344+i*52,line8)
-     });
-     key('desk:home','FLIGHT SELECT',0,576,289,46);key('reset','RESET TO DECK',304,576,289,46)
-    }
-   }else if(current==='Controls'){
-    const half=Math.ceil(keyTable.length/2);
-    keyTable.forEach((row,i)=>{const x=i<half?0:430,y=226+i%half*17;digits(row.label,x,y,13,ice,'left');text(row.description,x+165,y,14,lite,'left',500)})
-   }else{
-    const setting=current==='Interface';
-    const entries=setting?[
-     ['instruments','Exterior HUD',skins[s.instruments]],['quality','Graphics',flightPerf.name],['fov','Field of view',s.fov+'°'],['sensitivity','Mouse gain',s.sensitivity.toFixed(1)],['hudSize','HUD scale',s.hudSize+'%'],['hudBright','HUD light',pct(s.hudBright)],['brightness','Screens',pct(s.brightness)],['volume','Master audio',pct(s.volume)]
-    ]:[];
-    entries.forEach(([k,l,v],i)=>{
-     const yy=226+i*39;
-     text(l,5,yy+17,18,lite,'left');digits(v,426,yy+17,17,ice);
-     key('menu:'+k+':-1','−',262,yy,47,34);key('menu:'+k+':1','+',547,yy,47,34)
-    });
-    if(!setting){
-     digits('LIGHTING    /    '+cfg.dayDurationSeconds+' SEC CYCLE',0,260,16,ice,'left');
-     ['AUTO','DAY','PINK','SUNSET','NIGHT'].forEach((m,i)=>key('desk:wx-'+m,m,120*i,287,112,45,weather.mode===m));
-     key('desk:wx-RAIN','RAIN    '+(weather.rain?'ON':'OFF'),0,355,190,46,weather.rain)
-    }
-    const flags=setting?[['body','PILOT'],['motion','MOTION'],['speedFov','SPEED FOV'],['invert','INVERT Y'],['hudAuto','AUTO BRT'],['lookFollow','HEAD TRACK']]:[['windOn','WIND'],['freeFuel','FREE FUEL'],['guide','GUIDE'],['assist','ASSIST'],['labels','MARKERS'],['voices','VOICES']];
-    flags.forEach(([k,l],i)=>{
-     const x=201*(i%3),y=(setting?548:435)+Math.floor(i/3)*45;
-     key('menu:'+k,l+' '+(s[k]?'ON':'OFF'),x,y,192,40,s[k])
-    })
-   }
-   key(help?'help':home?'desk:launch':'pause',help?'BACK':home?'START FLIGHT    /    '+flights.find(([id])=>id===selection)[1]+'     >':'RESUME FLIGHT     /     ESC',0,661,594,60,true,true)
-  }
-  if(home&&!s.crash&&!help)key('desk:back','ESC   /   BACK TO ACTIVE FLIGHT',0,728,594,39);
-  c.restore()
- }
- return {render,start,handle,get home(){return home},set home(v){home=v}}
-})();
+// shortcut: sim.js and formationScene still ask about the old canvas desk, delete this line with those references.
+const desk={home:false,handle(){}};
 
 function overlays(){
- c.save();c.scale(U,U);const w=W/U,h=H/U;
+ c.save();c.scale(U,U);const w=W/U;
  if(!pause&&!help&&!s.crash&&!s.cam&&performance.now()<until){
   c.shadowColor='#00150b';c.shadowBlur=4;
   digits(msg,w/2,36,16,'#92ffb9');
  }
- if(help||pause||s.crash)desk.render(w,h);
  c.restore()
 }
 // The diamond shows the mouse command. The small ring tracks the animated

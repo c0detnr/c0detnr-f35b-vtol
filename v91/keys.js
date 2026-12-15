@@ -15,7 +15,7 @@ const keyTable=[
  ['Flight','X','Speed brake',{KeyX:'airbrake'}],
  ['Flight','SPACE','Wheel brakes'],
  ['Flight','P','Parking brake',{KeyP:'brake'}],
- ['Flight','R','Hold 1 second to reset',{KeyR:'reset'}],
+ ['Flight','R','Hold 1 second to restart the flight',{KeyR:'reset'}],
  ['Systems','K','Quick start',{KeyK:'quick'}],
  ['Systems','O','Canopy',{KeyO:'open'}],
  ['Systems','B','Battery',{KeyB:'bat'}],

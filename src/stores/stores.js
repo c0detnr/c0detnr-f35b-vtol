@@ -60,7 +60,7 @@ const stores=(()=>{
  function activate(){
   if(pause||help||s.crash||!mode)return;
   const d=definitions[mode];
-  if(d.hot||s.time<d.readyAt)return;
+  if(d.hot||s.time<d.readyAt||d.internal&&!s.live)return;
   if(d.internal&&open<1||mode===1&&cover<1){pending=d;return}
   const mount=model.mounts.find(m=>m.id===mode&&(mode===1||d.internal||m.side===d.side));
   local.copy(mount.at);
@@ -105,7 +105,8 @@ const stores=(()=>{
    d.heat=Math.max(0,d.heat-d.cool*dt);
    if(d.heat<=.28)d.hot=false
   }
-  const want=manual||definitions[mode].internal||holdUntil>s.time;
+  // A store chosen before the flight leaves the bay shut until the aircraft has power.
+  const want=manual||definitions[mode].internal&&s.live||holdUntil>s.time;
   if(want!==opening){opening=want;if(!pause&&!help&&!s.crash)sound.play(0)}
   open=clamp(open+(want?1:-1)*dt/.48);
   cover=clamp(cover+dt*(pending?.id===1||s.time<coverUntil?11:-6));

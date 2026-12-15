@@ -3,28 +3,30 @@
 const stores=(()=>{
  const definitions=[
   ['OFF',0,0,0,0,0,0,0,0],
-  ['PULSE-25',.085,.114,.34,.34,.096,.006,17,0xffb460],
-  ['COMET',1.12,.48,.205,1.96,.29,.008,24,0xff9954],
-  ['VIPER',.69,.33,.28,1.61,.19,.007,18,0xffb56e],
-  ['TITAN',1.88,.71,.19,3.8,.27,.009,0,0xd4d9dc],
-  ['NOVA',1.46,.59,.22,1.94,.263,.009,27,0x89cfff],
-  ['TALON',.96,.41,.23,2.08,.245,.009,23,0xff9848]
+  ['GAU-22/A',.085,.114,.34,.34,.096,.006,17,0xffb460],
+  ['AGM-88G',1.12,.48,.205,1.96,.29,.008,24,0xff9954],
+  ['AIM-9X',.69,.33,.28,1.61,.19,.007,18,0xffb56e],
+  ['GBU-32 JDAM',1.88,.71,.19,3.8,.27,.009,0,0xd4d9dc],
+  ['AIM-120C',1.46,.59,.22,1.94,.263,.009,27,0x89cfff],
+  ['AGM-154 JSOW',.96,.41,.23,2.08,.245,.009,23,0xff9848]
  ].map(([name,wait,load,cool,life,flash,kick,light,color],id)=>
   ({id,name,wait,load,cool,life,flash,kick,light,color:new T.Color(color),internal:id===4||id===5,
    heat:0,readyAt:0,hot:false,side:-1}));
  const model=buildStores(),fx=storesFX(),sound=storesAudio();
  const pool=Array.from({length:20},()=>({active:false,origin:vec(),q:new T.Quaternion(),drift:vec()}));
  const flare={id:7,life:2.68,flash:.28,kick:.002,light:12,color:new T.Color(0xffac51)};
- const local=vec(),point=vec(),anchor=vec(),origin=vec(),pose=new T.Quaternion();
- let mode,open,manual,last,holdUntil,pending,opening,cover,coverUntil,flareAt;
+ const local=vec(),point=vec(),anchor=vec(),origin=vec();
+ let mode,open,manual,last,holdUntil,pending,opening,cover,coverUntil,flareAt,loadout=0;
  function reset(){
-  mode=last=open=holdUntil=cover=coverUntil=flareAt=0;manual=opening=false;pending=null;
+  mode=loadout;last=open=holdUntil=cover=coverUntil=flareAt=0;manual=opening=false;pending=null;
   for(const d of definitions){d.heat=d.readyAt=0;d.hot=false;d.side=-1}
   for(const m of model.mounts)m.used=-100;
   for(const e of pool)e.active=false;
   sound.reset();fx.begin();fx.finish();model.begin(0);model.finishFrame()
  }
  reset();
+ // Weapon selected from the next reset on. The id may come from a saved file.
+ function setStart(id){loadout=definitions[+id]?+id:0;return loadout}
  function select(id){
   if(!definitions[id])return;
   if(id!==mode){mode=id;manual=false;pending=null}
@@ -93,7 +95,8 @@ const stores=(()=>{
    if(id===5){local.set(e.side*1.95*t,-.39*clamp(t*5)+4.5*t*t,-t*(14+18*t));spin=t*4}
    point.copy(local).applyQuaternion(e.q).add(e.origin).addScaledVector(e.drift,t)
   }
-  if(id!==1&&(id!==5||t<.36))model.put(id,point,e.q,fade,spin);
+  // Batch 7 is the JSOW with its wings out.
+  if(id!==1&&(id!==5||t<.36))model.put(id===6&&t>.3?7:id,point,e.q,fade,spin);
   fx.draw(e,point,t,fade)
  }
  function update(){
@@ -118,8 +121,7 @@ const stores=(()=>{
     if(d.internal)anchor.y+=model.carriage.position.y;
     if(m.id===1)anchor.z+=.038*clamp(1-age/.09)**2;
     anchor.applyQuaternion(aircraft.quaternion).add(aircraft.position);
-    if(m.id===1)pose.copy(aircraft.quaternion).multiply(model.shutter.parent.quaternion);
-    model.put(m.id,anchor,m.id===1?pose:aircraft.quaternion,scale)
+    model.put(m.id,anchor,aircraft.quaternion,scale)
    }
   }
   for(const e of pool)if(e.active)clip(e,s.time-e.start);
@@ -129,7 +131,7 @@ const stores=(()=>{
   }
   model.finishFrame();fx.finish()
  }
- return {reset,select,cycle,activate,update,state,bay,flares,definitions,model,fx,pool,
+ return {reset,setStart,select,cycle,activate,update,state,bay,flares,definitions,model,fx,pool,
   get mode(){return mode},get current(){return definitions[mode]},get open(){return open},
   get cover(){return cover},get flareWait(){return Math.max(0,flareAt-s.time)},
   get shake(){return fx.shake},get active(){return pool.some(e=>e.active)}}

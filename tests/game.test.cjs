@@ -1,44 +1,5 @@
 // Run node tests/game.test.cjs. Three.js in a mock canvas and audio environment.
-const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm');
-process.chdir(__dirname+'/..');
-const page=fs.readFileSync('index.html','utf8');
-global.Worker=class {
- constructor(){
-  const self={postMessage:data=>this.onmessage({data})};
-  vm.runInNewContext(global.atlasWorkerSource,{self,importScripts(){}});
-  this.worker=self
- }
- postMessage(request){setImmediate(()=>this.worker.onmessage({data:request}))}
-};
-const noop=()=>{};
-const pixels=(x,y,w,h)=>({data:new Uint8ClampedArray((w||x)*(h||y)*4)});
-const ctxStub=new Proxy({
- createRadialGradient:()=>({addColorStop:noop}),createLinearGradient:()=>({addColorStop:noop}),
- getTransform:()=>({a:1,d:1,e:0,f:0}),getImageData:pixels,createImageData:pixels
-},{get:(o,k)=>o[k]??noop});
-global.window=global;
-Object.assign(global,{innerWidth:1600,innerHeight:900,devicePixelRatio:1,requestAnimationFrame:noop,
- document:{createElement:()=>({getContext:()=>ctxStub}),querySelector:()=>({getContext:()=>ctxStub,style:{}})}});
-ctxStub.measureText=t=>({width:t.length*12});
-let decoders=0;
-const create=document.createElement;
-document.createElement=tag=>{
- if(tag!=='video')return create();
- decoders++;
- return {paused:true,readyState:3,currentTime:0,duration:100,videoWidth:320,videoHeight:180,
-  play(){this.paused=false;return Promise.resolve()},pause(){this.paused=true},removeAttribute:noop,load:noop}
-};
-global.location={protocol:'http:',search:''};
-global.fetch=async()=>({ok:true,json:async()=>['İzmir / Çeşme','B'].map((title,i)=>({title,url:'/radio/'+i+'.mp4'}))});
-for(const [,attrs,inline] of page.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)){
- const src=attrs.match(/src="([^"]+)"/)?.[1];
- const code=src?fs.readFileSync(src,'utf8'):inline;
- new vm.Script(code,{filename:src||attrs});
- vm.runInThisContext(code.replace(/const renderer=new T.WebGLRenderer.*;/,`const renderer={
-  shadowMap:{},getRenderTarget(){return null},setRenderTarget(){},clear(){},clearDepth(){},capabilities:{getMaxAnisotropy:()=>8},
-  info:{reset(){}},domElement:{width:1600,height:900},
-  render:(root,camera)=>{root.updateMatrixWorld();camera.updateMatrixWorld()},setSize(){},setPixelRatio(){}};`),{filename:src||attrs})
-}
+const {fs,vm,assert,noop,ctxStub,media}=require('./harness.cjs');
 function aim(o){
  const pos=o.getWorldPosition(vec()).project(head);
  return {clientX:(pos.x+1)*W/2,clientY:(1-pos.y)*H/2,button:0,pointerId:1}
@@ -62,7 +23,7 @@ setImmediate(async()=>{
   ui.onpointerdown(e);ui.onpointerup(e);render3d(s,.05)
  }
  for(let i=0;i<3;i++)tap(i,'page:'+i+':8');
- tap(0,'rd:play');assert(!radio.video.paused);assert.equal(decoders,1);
+ tap(0,'rd:play');assert(!radio.video.paused);assert.equal(media.decoders,1);
  tap(1,'rd:seek',.62);assert(Math.abs(radio.video.currentTime-62)<.01);
  for(let i=0;i<3;i++){
   tap(i,'rd:focus:'+i);render3d(s,1);assert.equal(focusedPane,i);

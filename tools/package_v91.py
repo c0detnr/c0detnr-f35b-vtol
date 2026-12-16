@@ -7,7 +7,7 @@ root = Path(__file__).resolve().parents[1]
 output = root / "c0detnr-Flight-Systems-V9.1.zip"
 page = (root / "v91.html").read_text(encoding="utf8")
 assets = re.findall(r'(?:src|href)="((?:src|vendor|v91)/[^"]+)"', page)
-# The local radio server serves scripts only below src/ and vendor/.
+# Keep the established distribution layout under src/v91/.
 def served(name):
     return "src/" + name if name.startswith("v91/") else name
 

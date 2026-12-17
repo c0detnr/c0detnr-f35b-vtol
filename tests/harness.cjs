@@ -19,6 +19,10 @@ const ctxStub=new Proxy({
 global.window=global;
 Object.assign(global,{innerWidth:1600,innerHeight:900,devicePixelRatio:1,requestAnimationFrame:noop,
  document:{createElement:()=>({getContext:()=>ctxStub}),querySelector:()=>({getContext:()=>ctxStub,style:{}})}});
+document.createElementNS=(_,tag)=>{
+ assert.equal(tag,'img');
+ return {addEventListener:noop,removeEventListener:noop}
+};
 ctxStub.measureText=t=>({width:t.length*12});
 const media={decoders:0};
 const create=document.createElement;

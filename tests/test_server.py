@@ -54,6 +54,20 @@ class MediaTests(unittest.TestCase):
             for path in ("/radio/%2e%2e/v3.html", "/radio/skip.mp4", "/server.py"):
                 self.assertIn(b"404", get(root, path)[0])
 
+    def test_v91_cockpit(self):
+        header, page = get(ROOT, "/v91.html")
+        self.assertIn(b"200 OK", header)
+        scripts = re.findall(r'<script src="(v91/[^"]+)"', page.decode())
+        self.assertLess(scripts.index("v91/cockpit-model.js"), scripts.index("v91/cockpit.js"))
+        self.assertLess(scripts.index("v91/vx35.js"), scripts.index("v91/cockpit.js"))
+        self.assertLess(scripts.index("v91/hud.js"), scripts.index("v91/cockpit.js"))
+        styles = ["v91/menu.css", "v91/assets/barlow-condensed.css"]
+        photos = [p.relative_to(ROOT).as_posix() for p in (ROOT / "v91/assets").glob("*.jpg")]
+        for name in scripts + styles + photos:
+            header, body = get(ROOT, "/" + name)
+            self.assertIn(b"200 OK", header, name)
+            self.assertEqual(body, (ROOT / name).read_bytes())
+
     def test_game_files(self):
         page = (ROOT / "index.html").read_bytes()
         for path in ("/", "/index.html", "/v89.html", "/v9.html"):

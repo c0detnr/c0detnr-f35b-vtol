@@ -36,6 +36,14 @@ def resolve(parts):
     suffix = Path(name).suffix
     if parts in {("",), ("index.html",), ("v89.html",), ("v9.html",)}:
         return ("index.html",), HTML
+    if parts == ("v91.html",):
+        return parts, HTML
+    if len(parts) == 2 and parts[0] == "v91" and suffix == ".js":
+        return parts, JS
+    if parts in {("v91", "menu.css"), ("v91", "assets", "barlow-condensed.css")}:
+        return parts, SOURCE_TYPES[".css"]
+    if parts[:-1] == ("v91", "assets") and suffix == ".jpg":
+        return parts, "image/jpeg"
     if parts == ("vendor", "three.min.js"):
         return parts, JS
     if parts[0] == "src" and len(parts) > 1 and suffix in SOURCE_TYPES:

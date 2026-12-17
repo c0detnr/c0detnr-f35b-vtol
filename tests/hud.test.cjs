@@ -58,3 +58,20 @@ test('the flight path marker sits on the true flight path at any HUD size',()=>{
  }
  s.hudSize=140;s.motion=true;action('reset')
 });
+
+test('VX35 has one coated HUD, with a fixed lower mount and independent brightness',()=>{
+ fly('isles');
+ const root=vx35.nodes.HUD,mount=sym.parent;
+ assert.equal(mount.parent,root);
+ assert.equal(mount.rotation.x,-9*rad);
+ const panes=[];
+ root.traverse(o=>{if(o.material?.transparent)panes.push(o)});
+ assert.equal(panes.length,2);
+ const glass=panes.find(o=>o!==sym);assert.equal(glass.geometry,sym.geometry);
+ const bottom=()=>mount.localToWorld(vec(0,-.143,0));
+ s.hudSize=100;s.hudAuto=false;s.hudBright=.35;updateHud();
+ const fixed=bottom();assert.equal(sym.material.uniforms.power.value,.35);
+ s.hudSize=180;s.hudBright=.8;updateHud();
+ assert.equal(root.scale.x,1.8);assert(bottom().distanceTo(fixed)<1e-7);
+ assert.equal(sym.material.uniforms.power.value,.8)
+});

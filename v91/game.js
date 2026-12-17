@@ -92,7 +92,7 @@ function focusAt(x,y){
  if(hit?.object===screenPlane){focusDisplay(Math.min(2,Math.floor(hit.uv.x*3)));return}
  if(reading){closeFocus();return}
  if(!hit){viewPreset(1);return}
- let panel=hit.object;
+ let panel=hit.object.userData.panel||hit.object;
  while(panel&&!inspectionAreas.has(panel))panel=panel.parent;
  if(!panel)return;
  const [height,depth,width=0]=inspectionAreas.get(panel);if(panel.isMesh)panel=panel.parent;
@@ -112,7 +112,7 @@ function viewPreset(n){
  if(outside||s.cam){lastView=-1;focusWeight=0}
  headSpeed.set(0,0);manualLook=false;leanOffset.set(0,0,0);headRoll=0;
  lastDisplay=-1;view=n;s.cam=outside;lookX=lookY=0;zoom=s.fov;
- if(n===2||n===4){lookX=n===2?-.71:.71;lookY=-.236;zoom=43}
+ if(n===2||n===4){lookX=n===2?-.71:.71;lookY=-.444;zoom=58}
  if(n===3){lookY=-.265;zoom=Math.max(43,2*Math.atan(.527/Math.max(.65,head.aspect))/rad)}
  if(n===5){
   orbit=0;elev=.21;distance=18
@@ -125,7 +125,8 @@ function viewPreset(n){
  if(n===14){orbit=PI-.06;elev=-.55;distance=1.98}
  if(n===13){orbit=1.16;elev=-.38;distance=6.9}
  if(n===8){lookY=-.933;zoom=72}
- if(n===9||n===0){lookX=n===9?-1.42:1.81;lookY=-.63;zoom=n===9?68:55}
+ if(n===9){lookX=-.1;lookY=-1.20;zoom=64}
+ if(n===0){lookX=1.08;lookY=-.625;zoom=64}
 }
 let currentScale=1;
 function applyWorldScale(){
@@ -605,7 +606,9 @@ function render3d(s,dt){
    eye.add(leanOffset)
   }
   if(view===8){eye.z-=.098;eye.y+=.068}
-  if(view===9||view===0){eye.x+=Math.sin(actualX)*.215;eye.y+=.135;eye.z+=.067}
+  // Look down past the throttle so its grip clears the power switches at full travel.
+  if(view===9){eye.x-=.545;eye.y+=.135;eye.z-=.29}
+  if(view===0){eye.x+=Math.sin(actualX)*.215;eye.y+=.135;eye.z+=.067}
   focusWeight=mix(focusWeight,reading?1:0,blend);
   eye.lerp(focusEye,focusWeight);
   head.position.copy(eye);

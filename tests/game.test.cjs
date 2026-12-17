@@ -1,5 +1,6 @@
 // Run node tests/game.test.cjs. Three.js in a mock canvas and audio environment.
 const {fs,vm,assert,noop,ctxStub,media}=require('./harness.cjs');
+const control=k=>clickable.find(o=>o.userData.k===k);
 function aim(o){
  const pos=o.getWorldPosition(vec()).project(head);
  return {clientX:(pos.x+1)*W/2,clientY:(1-pos.y)*H/2,button:0,pointerId:1}
@@ -73,7 +74,7 @@ setImmediate(async()=>{
  ui.onpointerdown(dial);assert.equal(capture,1);assert.equal(drag,'brightness');
  ui.onpointermove({...dial,clientX:dial.clientX-90});render3d(s,.05);
  assert(Math.abs(s.brightness-.5)<.001);assert(screenMaterial.color.r<.3);
- assert(Math.abs(brightDial.rotation.z)<.001);
+ assert(Math.abs(vx35.nodes.Dial_brightness.rotation.z)<.001);
  ui.onpointermove({...dial,clientX:dial.clientX-90,clientY:dial.clientY-45});ui.onpointerup(dial);
  assert(Math.abs(s.brightness-.75)<.001);
  ui.onwheel({...dial,deltaY:1,preventDefault:noop});assert(Math.abs(s.brightness-.7)<.001);
@@ -195,7 +196,7 @@ setImmediate(async()=>{
  console.log('PASS GLB indices, three HUD profiles, pause controls and six independent gear doors');
  action("reset");
  if(typeof buildStandby==='undefined')return;
- assert.equal(needles.length,6);
+ assert.equal(needles.length,4);
  assert(!s.live);render3d(s,1);
  const baseline=needles.map(n=>n.rotation.z);
  Object.assign(s,{v:133,y:2540,vy:-9,rpm:.7,fuel:43,load:2.5});
@@ -203,9 +204,14 @@ setImmediate(async()=>{
  needles.forEach((n,i)=>assert(Math.abs(n.rotation.z-baseline[i])>.05,instruments[i][0]));
  action('reset');assert.equal(step()[0],'open');action('guide');assert(s.guide);action('guide');assert(!s.guide);
  action('quick');advanceClock(11);
- for(const [i,deck] of sideDecks.decks.entries()){
-  const buttons=clickable.filter(o=>o.parent===deck);
-  assert.equal(buttons.length,i?12:7);
+ const deckControls=[
+  ['brake','open','quick','bat','bus','avionics','aux','fuelOn','engine','lampTest','vectorDial'],
+  ['lightMode','panelLevel','floodLevel','rd:prev','rd:play','rd:next','rd:loop','playlist','rd:mute','radioPage']
+ ];
+ for(const [i,names] of deckControls.entries()){
+  const panel=control(i?'radioPage':'quick').userData.panel;
+  const buttons=clickable.filter(o=>o.userData.panel===panel);
+  assert.deepEqual(buttons.map(o=>o.userData.k).sort(),names.slice().sort());
   const verifyDeck=()=>{
    for(const o of buttons){
     const {clientX:x,clientY:y}=aim(o);
@@ -215,8 +221,8 @@ setImmediate(async()=>{
   };
   viewPreset(i?0:9);
   for(const power of [0,.5,1]){s.power=power;render3d(s,1);verifyDeck()}
-  middle(buttons[4]);render3d(s,1);assert(reading);verifyDeck();
-  middle(buttons[4]);render3d(s,1);assert(!reading)
+  middle(control(i?'radioPage':'quick'));render3d(s,1);assert(reading);verifyDeck();
+  middle(control(i?'radioPage':'quick'));render3d(s,1);assert(!reading)
  }
  for(const mode of [0,1,2,3,0]){
   adjust('lightMode',mode-s.lightMode);render3d(s,1);
@@ -231,7 +237,7 @@ setImmediate(async()=>{
  action('zoomOut');assert.equal(s.range,oldRange);
  s.fuel=8;action('ack');assert.equal(s.ack,'LOW FUEL');
  s.hud=false;viewPreset(3);render3d(s,1);assert.equal(c,ctx);
- console.log('PASS six unpowered gauges, side decks at three throttle positions, focus, lighting, timer, shortcuts and caution');
+ console.log('PASS four VX35 standby gauges, side decks at three throttle positions, focus, lighting, timer, shortcuts and caution');
 });
 function checkV7(assert){
 
@@ -409,10 +415,9 @@ function checkEight(){
   const p=aim(obj);assert.equal(pick3D(p.clientX,p.clientY)?.k,obj.userData.k);
   ui.onpointerdown(p);ui.onpointermove({...p,clientY:p.clientY+dy});ui.onpointerup()
  };
- clickDrag(vectorPick,90);stepClock(4);
+ clickDrag(control('vectorDial'),90);stepClock(4);
  assert.equal(s.vectorGoal,45);assert.equal(s.vector,.5);assert(!vectorMoving());
- const flap=mechanical.find(o=>o.key==='flap');
- clickDrag(flap.solid,60);stepClock(2);
+ clickDrag(control('flap'),60);stepClock(2);
  assert.equal(s.flap,2);assert.equal(s.flaps,2/3);
  action('flapUp');stepClock(1);assert.equal(s.flaps,1/3);
  for(const angle of [30,15,0,45,60,75,83,90]){
@@ -443,7 +448,7 @@ function checkEight(){
   const a=crewRig.limbs[hand],rest=a.wrist.clone();
   run(key);stepClock(.5*a.duration);
   assert.equal(a.owner,s);assert(rest.distanceTo(a.wrist)>.15);
-  assert(a.wrist.distanceTo(a.aim)<.17);
+  assert(a.wrist.distanceTo(a.aim)<.17,key);
   stepClock(.8);assert(a.wrist.distanceTo(rest)<.08)
  }
  viewPreset(5);for(const n of [0,1]){s.instruments=n;draw()}

@@ -1,14 +1,15 @@
 'use strict';
 // Collimated HUD. The combiner is a tilted slab of glass. The symbology is an image at infinity
 // seen through it: every glass fragment looks up the world direction behind it.
-const hudUnits=1502,hudPane=[.54,.29],hudAngle=hudUnits*1.022; // canvas units per metre and per radian at 100%
+const hudUnits=1620,hudPane=[.502,.281]; // canvas units per metre at 100%, pane size in metres
 // Readouts follow the image at infinity for small head movements and stop before the glass edge.
 const hudSlack=[30,14],hudSettle=(v,m)=>m*Math.tanh(v/m);
-function buildHud(readouts){
- const root=group(cabin,0,.004,-1.022);root.rotation.x=-.16;
- const outline=(w,h,cut)=>[[-w,-h],[w,-h],[w,h-cut],[w-cut,h],[cut-w,h],[-w,h-cut]].map(p=>new T.Vector2(...p));
- const [w,h]=hudPane.map(v=>v/2),pane=new T.Shape(outline(w,h,.03)),rim=new T.Shape(outline(w,h,.03));
- rim.holes.push(new T.Path(outline(w-.0016,h-.0016,.0293)));
+function buildHud(root,readouts){
+ const home=root.position.clone(),hudAngle=-home.z*hudUnits;
+ // VX35 combiner outline, in its own plane. The model supplies its frame and clamps.
+ const mount=group(root);mount.rotation.x=-9*rad;
+ const pane=new T.Shape([[-.218,-.143],[.218,-.143],[.251,-.101],[.251,.104],
+  [.219,.138],[-.219,.138],[-.251,.104],[-.251,-.101]].map(([x,y])=>new T.Vector2(x,y)));
  // Coating tint with the canopy light caught in two slanted bands.
  const sheen=canvasTex(512,256,(g,x,y)=>{
   g.fillStyle='#3f8f7a1c';g.fillRect(0,0,x,y);
@@ -18,19 +19,10 @@ function buildHud(readouts){
   }
  });
  sheen.repeat.set(1/hudPane[0],1/hudPane[1]);
- const coat={transparent:true,depthWrite:false,side:T.DoubleSide,roughness:.16,metalness:.1};
- const glass=mesh(root,new T.ShapeGeometry(pane),new T.MeshStandardMaterial({map:sheen,...coat}));
- const edge=mesh(root,new T.ExtrudeGeometry(rim,{depth:.011,bevelEnabled:false}),new T.MeshStandardMaterial({color:0x9fd8c4,opacity:.5,...coat}),0,0,-.0115);
- glass.renderOrder=7;edge.renderOrder=8;
- const frame=group(root);
- for(const side of [-1,1]){
-  const x=side*(w+.002);
-  strut(frame,graphite,[x,-.168,.046],[x,-.062,.004],.014,.008);
-  bevel(frame,graphite,x-side*.004,-.074,-.004,.018,.046,.024,.005);
-  strut(frame,boltColor,[x-side*.004,-.066,.007],[x-side*.004,-.066,.011],.0045);
-  strut(frame,boltColor,[x-side*.004,-.084,.007],[x-side*.004,-.084,.011],.0045)
- }
- finish(frame,false);
+ const glass=mesh(mount,new T.ShapeGeometry(pane),new T.MeshStandardMaterial({
+  map:sheen,transparent:true,depthWrite:false,side:T.DoubleSide,roughness:.16,metalness:.1
+ }),0,0,.002);
+ glass.renderOrder=7;
  // Ladder numerals are baked once: one cell per five degrees.
  const numerals=canvasTex(1024,320,g=>{
   g.font='bold 48px '+mono;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
@@ -43,7 +35,7 @@ function buildHud(readouts){
   ink:{value:readouts},numerals:{value:numerals},level:{value:new T.Matrix3()},
   slide:{value:new T.Vector2()},marker:{value:new T.Vector2()},angle:{value:hudAngle},power:{value:1}
  };
- const image=mesh(root,glass.geometry,new T.ShaderMaterial({uniforms:look,transparent:true,depthWrite:false,toneMapped:false,
+ const image=mesh(mount,glass.geometry,new T.ShaderMaterial({uniforms:look,transparent:true,depthWrite:false,toneMapped:false,
   vertexShader:`varying vec3 spot;varying vec2 pane;
 void main(){spot=(modelMatrix*vec4(position,1.)).xyz;pane=position.xy*${hudUnits}.;gl_Position=projectionMatrix*viewMatrix*vec4(spot,1.);}`,
   fragmentShader:`uniform sampler2D ink,numerals;uniform mat3 level;uniform vec2 slide,marker;uniform float angle,power;
@@ -86,12 +78,14 @@ void main(){
  if(image.a<.004)discard;
  gl_FragColor=vec4(image.rgb/image.a*vec3(1.,1.23,1.),image.a*power);
  #include <colorspace_fragment>
-}`}),0,0,.0005);
+}`}),0,0,.0025);
  image.renderOrder=9;
  const heading=new T.Quaternion(),pose=new T.Quaternion(),matrix=new T.Matrix4(),track=vec();
  function update(){
   const scale=s.hudSize/100,units=hudUnits/scale,eye=head.position;
-  root.scale.set(scale,scale,1);root.position.y=.134*(scale-1)-.002;
+  root.scale.setScalar(scale);
+  root.position.y=home.y+.143*Math.cos(mount.rotation.x)*(scale-1);
+  root.position.z=home.z+.143*Math.sin(mount.rotation.x)*(scale-1);
   look.power.value=s.hudBright*(s.hudAuto?1-.3*weather.dark:1);
   const angle=look.angle.value=hudAngle/scale,slide=look.slide.value.set(hudSettle(eye.x*units,hudSlack[0]),hudSettle(eye.y*units,hudSlack[1]));
   sheen.offset.set(.5-eye.x*1.4,.5-eye.y*1.4);
@@ -105,5 +99,5 @@ void main(){
   const left=eye.x*units-slide.x,up=(eye.y-root.position.y)*units-slide.y;
   look.marker.value.set(clamp(x+left,-127,127)-left,clamp(y+up,-122,88)-up)
  }
- return {root,image,update}
+ return {image,update}
 }

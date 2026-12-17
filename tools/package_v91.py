@@ -7,9 +7,11 @@ root = Path(__file__).resolve().parents[1]
 output = root / "c0detnr-Flight-Systems-V9.1.zip"
 page = (root / "v91.html").read_text(encoding="utf8")
 assets = re.findall(r'(?:src|href)="((?:src|vendor|v91)/[^"]+)"', page)
-# The local radio server serves scripts only below src/ and vendor/.
+assets.extend(p.relative_to(root).as_posix() for p in sorted((root / "v91/assets").glob("start-*.jpg")))
+
+# Scripts retain the distribution layout. Menu assets use the same URLs as the source page.
 def served(name):
-    return "src/" + name if name.startswith("v91/") else name
+    return "src/" + name if name.startswith("v91/") and name.endswith(".js") else name
 
 with ZipFile(output, "w", ZIP_DEFLATED, compresslevel=9) as archive:
     archive.writestr("index.html", page.replace('src="v91/', 'src="src/v91/'))

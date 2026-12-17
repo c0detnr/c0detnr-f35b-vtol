@@ -32,6 +32,20 @@ test('gear indicator follows the legs, not the lever',()=>{
  action('down');advanceClock(.02);assert(overlay().words.includes('GEAR TRANS'));
  advanceClock(4);assert(overlay().words.includes('GEAR DN'))
 });
+test('VX35 gear handle follows the command and its lamp follows the gear locks',()=>{
+ airborne();
+ const lamp=vx35.nodes.LeftRamp.userData.gear,handle=vx35.nodes.Handle_down;
+ const color=test=>{vx35.update(1,test);return lamp.color.getHex()};
+ assert.equal(color(false),0x65e7b2);
+ const down=handle.position.clone();
+ action('down');assert.equal(color(false),0x65e7b2);
+ assert(handle.position.distanceTo(down)>.07);
+ for(const gear of [.9999,.5,.0001]){s.gear=gear;assert.equal(color(false),0xffb139)}
+ s.gear=0;assert.equal(color(false),0);
+ action('down');assert.equal(color(false),0);assert(handle.position.equals(down));
+ assert.equal(color(true),0x65e7b2);
+ s.gear=1;s.live=false;assert.equal(color(false),0)
+});
 test('mode indicator follows the nozzle, not the selection',()=>{
  airborne();action('hover');assert(s.hover&&overlay().words.includes('HOV'));
  selectVector(0);advanceClock(.1);assert(overlay().words.includes('TRANS'));

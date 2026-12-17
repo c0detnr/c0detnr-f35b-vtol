@@ -15,3 +15,11 @@ Uçuş ilerledikçe yeni arazi ve yerleşimlerin görünür dünyaya katıldığ
 
 **Geliştirici modu**:
 Uçuş sırasında ayrıntılı performans ölçümlerine, takılma kayıtlarına ve tekrarlanabilir uçuş testlerine erişim sağlayan moddur.
+
+**Arıza olasılığı**:
+Pilotun yeni uçuştan önce seçtiği, uçuş sırasında sistem arızalarının ne sıklıkta çıkacağını belirleyen ayardır. Arızanın ağırlığını belirlemez.
+_Kaçın_: arıza şiddeti, zorluk
+
+**Kayıtlı uçuş**:
+Oyuncunun tarayıcıyı kapattıktan sonra da kaldığı yerden sürdürebildiği tek uçuştur. Kaza olunca silinir.
+_Kaçın_: save slot, kayıt listesi

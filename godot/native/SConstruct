@@ -1,0 +1,11 @@
+from pathlib import Path
+
+Path("build").mkdir(exist_ok=True)
+SConsignFile("build/.sconsign")
+env = SConscript("godot-cpp/SConstruct").Clone()
+env.Append(CXXFLAGS=["-ffp-contract=off"])
+platform = env["platform"]
+if platform == "windows":
+    env.Replace(SHOBJSUFFIX=".o")
+sources = [env.SharedObject(f"build/{platform}/{Path(str(path)).stem}_object", path) for path in Glob("src/*.cpp")]
+Default(env.SharedLibrary(f'bin/astra.{platform}.{env["arch"]}{env["SHLIBSUFFIX"]}', sources))

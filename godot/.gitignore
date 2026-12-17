@@ -1,0 +1,4 @@
+.godot/
+native/build/
+native/godot-cpp/
+export/

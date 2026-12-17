@@ -1,0 +1,112 @@
+[gd_resource type="AudioBusLayout" format=3 uid="uid://dxkotrrwgl821"]
+
+[sub_resource type="AudioEffectReverb" id="Room"]
+room_size = 0.23
+damping = 0.58
+wet = 0.025
+
+[sub_resource type="AudioEffectCompressor" id="MasterCompressor"]
+threshold = -13.0
+attack_us = 6000.0
+release_ms = 220.0
+
+[sub_resource type="AudioEffectHardLimiter" id="Limiter"]
+
+[sub_resource type="AudioEffectLowPassFilter" id="ExteriorLowpass"]
+cutoff_hz = 1040.0
+resonance = 0.47
+
+[sub_resource type="AudioEffectPanner" id="EnginePan"]
+
+[sub_resource type="AudioEffectLowPassFilter" id="EngineLowpass"]
+cutoff_hz = 1040.0
+resonance = 0.47
+
+[sub_resource type="AudioEffectLowPassFilter" id="StoresLowpass"]
+cutoff_hz = 1340.0
+resonance = 0.53
+
+[sub_resource type="AudioEffectHighPassFilter" id="SpeakerHighpass"]
+cutoff_hz = 155.0
+resonance = 0.69
+
+[sub_resource type="AudioEffectEQ10" id="SpeakerEQ"]
+band_db/500_hz = 1.6
+band_db/2000_hz = 2.1
+
+[sub_resource type="AudioEffectDistortion" id="SpeakerDrive"]
+mode = 4
+drive = 0.12
+
+[sub_resource type="AudioEffectCompressor" id="SpeakerCompressor"]
+threshold = -18.0
+ratio = 2.4
+attack_us = 10000.0
+
+[sub_resource type="AudioEffectPanner" id="SpeakerPan"]
+
+[sub_resource type="AudioEffectDelay" id="SpeakerReflections"]
+
+[sub_resource type="AudioEffectLowPassFilter" id="RadioLowpass"]
+cutoff_hz = 5900.0
+resonance = 0.63
+
+[resource]
+bus/1/name = &"Flight Mix"
+bus/1/solo = false
+bus/1/mute = false
+bus/1/bypass_fx = false
+bus/1/volume_db = -80.0
+bus/1/send = &"Master"
+bus/1/effect/0/effect = SubResource("Room")
+bus/1/effect/0/enabled = true
+bus/1/effect/1/effect = SubResource("MasterCompressor")
+bus/1/effect/1/enabled = true
+bus/1/effect/2/effect = SubResource("Limiter")
+bus/1/effect/2/enabled = true
+bus/2/name = &"Flight Exterior"
+bus/2/solo = false
+bus/2/mute = false
+bus/2/bypass_fx = false
+bus/2/volume_db = 0.0
+bus/2/send = &"Flight Mix"
+bus/2/effect/0/effect = SubResource("ExteriorLowpass")
+bus/2/effect/0/enabled = true
+bus/3/name = &"Flight Engine"
+bus/3/solo = false
+bus/3/mute = false
+bus/3/bypass_fx = false
+bus/3/volume_db = 0.0
+bus/3/send = &"Flight Mix"
+bus/3/effect/0/effect = SubResource("EnginePan")
+bus/3/effect/0/enabled = true
+bus/3/effect/1/effect = SubResource("EngineLowpass")
+bus/3/effect/1/enabled = true
+bus/4/name = &"Flight Stores"
+bus/4/solo = false
+bus/4/mute = false
+bus/4/bypass_fx = false
+bus/4/volume_db = -9.11864
+bus/4/send = &"Flight Mix"
+bus/4/effect/0/effect = SubResource("StoresLowpass")
+bus/4/effect/0/enabled = true
+bus/5/name = &"Flight Radio"
+bus/5/solo = false
+bus/5/mute = false
+bus/5/bypass_fx = false
+bus/5/volume_db = 0.0
+bus/5/send = &"Flight Mix"
+bus/5/effect/0/effect = SubResource("SpeakerHighpass")
+bus/5/effect/0/enabled = true
+bus/5/effect/1/effect = SubResource("SpeakerEQ")
+bus/5/effect/1/enabled = true
+bus/5/effect/2/effect = SubResource("SpeakerDrive")
+bus/5/effect/2/enabled = true
+bus/5/effect/3/effect = SubResource("SpeakerCompressor")
+bus/5/effect/3/enabled = true
+bus/5/effect/4/effect = SubResource("SpeakerPan")
+bus/5/effect/4/enabled = true
+bus/5/effect/5/effect = SubResource("SpeakerReflections")
+bus/5/effect/5/enabled = true
+bus/5/effect/6/effect = SubResource("RadioLowpass")
+bus/5/effect/6/enabled = true

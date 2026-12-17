@@ -6,7 +6,10 @@ from zipfile import ZIP_DEFLATED, ZipFile
 root = Path(__file__).resolve().parents[1]
 output = root / "itch" / "f35-vtol-v91-web.zip"
 page = (root / "v91.html").read_text(encoding="utf8")
-assets = re.findall(r'(?:src|href)="((?:src|vendor|v91)/[^"]+)"', page)
+assets = list(dict.fromkeys(
+    re.findall(r'(?:src|href)="((?:src|vendor|v91)/[^"]+)"', page)
+    + sorted(p.relative_to(root).as_posix() for p in (root / "v91" / "assets").glob("start-*.jpg"))
+))
 
 with ZipFile(output, "w", ZIP_DEFLATED, compresslevel=9) as archive:
     archive.writestr("index.html", page)

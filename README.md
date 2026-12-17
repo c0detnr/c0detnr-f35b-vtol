@@ -16,6 +16,10 @@ Radyo olmadan oynamak için `index.html` dosyasını çift tıklaman da yeterli.
 
 VX-35 kurgusal bir oyun uçağıdır. Uçuş fiziği ve gösterge değerleri oyuna özgüdür.
 
+## Godot masaüstü sürümü
+
+Linux’ta depo kökünden `./start-godot.sh` ile başlat. Linux ve Windows paketleri, kurulum ve geliştirme için [Godot kılavuzuna](godot/README.md) bak.
+
 ## Proje yapısı
 
 ```text

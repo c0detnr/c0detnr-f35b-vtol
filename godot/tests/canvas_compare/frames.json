@@ -1,0 +1,97 @@
+{
+  "01_colors": [
+    ["set","fillStyle","#abc"],["fillRect",0,0,64,80],
+    ["set","fillStyle","#18314b"],["fillRect",64,0,64,80],
+    ["set","fillStyle","#dc474f7f"],["fillRect",128,0,64,80],
+    ["set","fillStyle","rgb(55 180 210)"],["fillRect",192,0,64,80],
+    ["set","fillStyle","rgba(50,109,17,.62)"],["fillRect",0,80,64,80],
+    ["set","fillStyle","hsl(275 72% 55%)"],["fillRect",64,80,64,80],
+    ["set","fillStyle","rebeccapurple"],["fillRect",128,80,64,80],
+    ["set","fillStyle","green"],["fillRect",192,80,64,80],
+    ["set","globalAlpha",0.42],["set","fillStyle","white"],["fillRect",32,32,192,96]
+  ],
+  "02_concave": [
+    ["set","fillStyle","#b2f57d"],["beginPath"],["moveTo",8,10],["lineTo",248,10],
+    ["lineTo",248,150],["lineTo",210,150],["lineTo",126,70],["lineTo",48,150],["lineTo",8,150],["closePath"],["fill"],
+    ["set","lineWidth",6],["set","lineJoin","round"],["set","strokeStyle","#149"],["stroke"]
+  ],
+  "03_curves": [
+    ["set","fillStyle","#16a5da"],["beginPath"],["moveTo",12,124],["quadraticCurveTo",65,2,130,70],
+    ["bezierCurveTo",182,120,203,-40,243,82],["lineTo",243,140],["closePath"],["fill"],
+    ["set","fillStyle","#de8948"],["beginPath"],["ellipse",81,70,42,16,0.4,0,6.283185307179586],["fill"],
+    ["set","strokeStyle","#de8948"],["set","lineCap","round"],["set","lineWidth",8],
+    ["beginPath"],["arc",182,86,44,0.3,4.5,true],["stroke"]
+  ],
+  "04_strokes": [
+    ["save"],["translate",24,30],["scale",1.45,2.1],["rotate",0.12],["set","lineWidth",6],
+    ["set","strokeStyle","#ed529a"],["setLineDash",[10,4,2]],["set","lineDashOffset",4],
+    ["strokeRect",0,0,128,37],["setLineDash",[]],["set","strokeStyle","#9bfd7a"],
+    ["set","lineCap","square"],["set","lineJoin","bevel"],["beginPath"],["moveTo",16,32],
+    ["lineTo",40,14],["lineTo",77,31],["lineTo",109,15],["stroke"],["restore"]
+  ],
+  "05_linear": [
+    ["save"],["setTransform",1,0.2,0,1,16,12],["=g:createLinearGradient",0,0,194,80],
+    ["$g.addColorStop",0,"#357ce0"],["$g.addColorStop",0.38,"#47cd94"],
+    ["$g.addColorStop",1,"#fff2ae"],["restore"],["set","fillStyle","$g"],
+    ["beginPath"],["roundRect",9,12,238,136,[8,30,20,14]],["fill"]
+  ],
+  "06_radial": [
+    ["save"],["translate",134,70],["scale",2,1],["=g:createRadialGradient",-6,4,9,0,0,61],
+    ["$g.addColorStop",0,"#ffd062"],["$g.addColorStop",0.62,"#e5258c99"],["$g.addColorStop",1,"#e5258c00"],
+    ["set","fillStyle","$g"],["fillRect",-64,-62,125,130],["restore"]
+  ],
+  "07_nested_clip": [
+    ["set","fillStyle","#263c55"],["fillRect",0,0,256,160],["save"],["beginPath"],["rect",16,24,184,108],["clip"],
+    ["set","fillStyle","#83a6dd"],["fillRect",0,0,256,160],["save"],["beginPath"],["arc",147,80,63,0,6.4],["clip"],
+    ["translate",18,36],["rotate",0.23],["set","fillStyle","#e4975c"],["fillRect",0,0,256,160],
+    ["clearRect",80,40,35,31],["restore"],["set","fillStyle","#643ac3"],["fillRect",0,15,68,135],
+    ["restore"],["set","fillStyle","#fae194"],["fillRect",181,115,61,27]
+  ],
+  "08_mfd_cutouts": [
+    ["set","fillStyle","#5b93ad"],["beginPath"],["rect",4,4,248,152],
+    ["moveTo",103,79],["arc",61,79,42,0,7],["closePath"],
+    ["moveTo",212,79],["arc",169,79,43,0,7],["closePath"],["fill","evenodd"],
+    ["save"],["beginPath"],["moveTo",103,79],["arc",61,79,42,0,7],["closePath"],
+    ["moveTo",212,79],["arc",169,79,43,0,7],["closePath"],["clip"],
+    ["set","shadowColor","#000d"],["set","shadowBlur",20],["set","shadowOffsetY",9],["set","fillStyle","#000"],
+    ["beginPath"],["rect",4,4,248,152],["moveTo",103,79],["arc",61,79,42,0,7],["closePath"],
+    ["moveTo",212,79],["arc",169,79,43,0,7],["closePath"],["fill","evenodd"],["restore"]
+  ],
+  "09_clear_composite": [
+    ["set","fillStyle","#112439"],["fillRect",10,10,236,140],["clearRect",85,53,68,54],
+    ["set","fillStyle","#d0264a"],["fillRect",18,20,128,32],["set","globalCompositeOperation","lighter"],
+    ["set","fillStyle","#273e7d"],["fillRect",40,31,120,54],["set","globalCompositeOperation","source-over"],
+    ["set","fillStyle","#3ac472"],["fillRect",126,96,96,40]
+  ],
+  "10_image": [
+    ["=data:createImageData",16,16],["#put","data"],["save"],["translate",198,3],
+    ["set","globalAlpha",0.2],["putImageData","$data",7,7],["restore"],
+    ["set","imageSmoothingEnabled",false],["drawImage","$data",16,16,112,128],
+    ["drawImage","$data",0,0,3,6,150,52,68,70]
+  ],
+  "11_text_mono": [
+    ["set","fillStyle","white"],["set","font","bold 18px monospace"],["set","textAlign","center"],
+    ["set","textBaseline","middle"],["fillText","ALT 12345",128,30],["measureText","ALT 12345"],
+    ["set","letterSpacing","1.5px"],["fillText","F-35B",128,75],["measureText","F-35B"],
+    ["set","letterSpacing","0px"],["set","textBaseline","alphabetic"],["set","strokeStyle","#31a5ba"],
+    ["set","lineWidth",2],["strokeText","STBY",128,126],["fillText","STBY",128,126]
+  ],
+  "12_text_sans": [
+    ["set","font","600 32px Arial, sans-serif"],["set","fillStyle","white"],
+    ["set","textAlign","right"],["set","textBaseline","top"],["fillText","PULSE ARCADE",245,12,180],
+    ["measureText","PULSE ARCADE"],["set","textAlign","center"],["set","textBaseline","bottom"],
+    ["set","font","900 28px sans-serif"],["fillText","FLIGHT  DECK",128,111],["measureText","FLIGHT  DECK"]
+  ],
+  "13_pattern": [
+    ["=data:createImageData",16,16],["#put","data"],["=p:createPattern","$data","repeat"],["set","fillStyle","$p"],
+    ["save"],["translate",8,7],["scale",4,4],["fillRect",0,0,58,34],["restore"]
+  ],
+  "14_copy": [
+    ["set","fillStyle","#674898"],["fillRect",0,0,256,160],
+    ["save"],["beginPath"],["rect",24,24,208,112],["clip"],["set","globalCompositeOperation","copy"],
+    ["set","fillStyle","#3fa7aa80"],["fillRect",80,42,96,76],["restore"]
+  ],
+  "15_throughput": [
+    ["set","fillStyle","#78c5ac"],["#bench"]
+  ]
+}

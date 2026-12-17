@@ -1,0 +1,54 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/core/main.gd" id="1"]
+[ext_resource type="FontFile" path="res://assets/fonts/LiberationMono-Regular.ttf" id="2"]
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Aircraft" type="Node3D" parent="."]
+
+[node name="CockpitMount" type="Node3D" parent="Aircraft"]
+position = Vector3(0, 0.835, -5.214)
+
+[node name="Camera3D" type="Camera3D" parent="."]
+current = true
+fov = 63.0
+near = 0.02
+far = 385000.0
+
+[node name="CameraTransition" type="CanvasLayer" parent="."]
+layer = 0
+
+[node name="Shade" type="ColorRect" parent="CameraTransition"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="GameUI" type="CanvasLayer" parent="."]
+layer = 2
+
+[node name="Ink" type="Node2D" parent="GameUI"]
+
+[node name="Loading" type="CanvasLayer" parent="."]
+layer = 20
+
+[node name="Cover" type="ColorRect" parent="Loading"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.035294, 0.082353, 0.098039, 1)
+
+[node name="Message" type="Label" parent="Loading/Cover"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.619608, 0.976471, 0.756863, 1)
+theme_override_fonts/font = ExtResource("2")
+theme_override_font_sizes/font_size = 14
+text = "C0DETNR   /   FLIGHT SYSTEMS"
+horizontal_alignment = 1
+vertical_alignment = 1

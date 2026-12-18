@@ -718,10 +718,10 @@ func approachPad() -> Dictionary:
 	return _map.padNear(s.x, s.z) if s.guide and (s.hover or s.ground) else {}
 
 func hudDestination() -> Dictionary:
-	var pad: Dictionary = approachPad()
+	var pad: Dictionary = approachPad() if s.route.is_empty() else {}
 	if pad.is_empty():
 		var t: Dictionary = Sim.target()
-		t.merge({"name": Ford.names[s.target].to_upper(), "x": Ford.ships[s.target][0], "y": Ford.deck+24, "z": Ford.ships[s.target][1]})
+		t.name = t.name.to_upper()
 		return t
 	pad.merge({"name": pad.id, "d": pad.distance, "angle": atan2(pad.x-s.x, s.z-pad.z)})
 	return pad
@@ -839,6 +839,8 @@ func pfd() -> void:
 
 func mapDisplay() -> void:
 	var t: Dictionary = hudDestination()
+	var planned: bool = not s.route.is_empty()
+	var distance: float = Sim.routeDistance(s.route, s.x, s.z) if planned else t.d
 	var dir: Variant = (0 if s.north else s.heading)
 	var r: int = 140
 	var m: int = 177
@@ -850,21 +852,31 @@ func mapDisplay() -> void:
 		c.save()
 		c.window(m - r, y - r, r * 2, r * 2)
 		_map.draw(c, s, m, y, dir)
+		if planned:
+			var previous := Vector2(m, y)
+			for point: Dictionary in s.route:
+				var delta := Vector2(point.x - s.x, point.z - s.z).rotated(-dir) * (0.14 / s.range)
+				var at := Vector2(m, y) + delta
+				line(previous.x, previous.y, at.x, at.y, amber, 2)
+				if delta.length() < r - 12:
+					arc(at.x, at.y, 6, amber, 0, TAU, 2)
+				previous = at
 		# The map is a square: this band turns it into the round clip of the original.
 		arc(m, y, r + 30, "#0a171e", 0, TAU, 60)
 		c.restore()
 		arc(m, y, 163, "#1b3440", 0, 7, 2)
 		for i: int in range(1, 3 + 1):
 			arc(m, y, (i * r) / float(3), ("#92c6d8" if i == 3 else "#b4dbea4d"), 0, 7, (2 if i == 3 else 1))
-		for i: int in range(Ford.ships.size()):
+		for i: int in Sim.destinationCount():
 			var b: Dictionary = Sim.target(i)
-			if (i != s.target) and (b.d > (s.range * 1000)):
+			var selected: bool = not planned and i == s.target
+			if not selected and (b.d > (s.range * 1000)):
 				continue
 			var a: Variant = b.angle - dir
 			var d: float = minf(r - 17, (b.d / float(s.range)) * 0.14)
 			var X: float = m + (sin(a) * d)
 			var Y: float = y - (cos(a) * d)
-			if i == s.target:
+			if selected:
 				c.setLineDash([6, 6])
 				line(m, y, X, Y, amber, 2)
 				c.setLineDash([])
@@ -872,11 +884,17 @@ func mapDisplay() -> void:
 			c.save()
 			c.translate(X, Y)
 			c.rotate(-dir)
-			box2(-5, -11, 10, 22, (amber if i == s.target else cyan), 2)
+			box2(-5, -11, 10, 22, (amber if selected else cyan), 2)
 			c.restore()
-			if b.d < (s.range * 1000):
+			if i >= Ford.ships.size():
+				digits("RWY", X + 12, Y - 9, 16)
+			elif b.d < (s.range * 1000):
 				digits(i + 1, X + 15, Y - 9, 20)
-			zone("ship:" + str(i), Ford.names[i], X - 19, Y - 19, 38, 38)
+			zone(b.id, b.name, X - 19, Y - 19, 38, 38)
+		if planned:
+			var next := Vector2(t.dx, t.dz).rotated(-dir) * (0.14 / s.range)
+			var aim := Vector2(m, y) + next.limit_length(r - 12)
+			arc(aim.x, aim.y, 10, amber, 0, TAU, 3)
 		c.save()
 		c.translate(m, y)
 		c.rotate(s.heading - dir)
@@ -895,9 +913,9 @@ func mapDisplay() -> void:
 	line(322, 123, 322, 401, panelLine, 2)
 	for i: int in range(3):
 		line(340, 191 + (69 * i), 485, 191 + (69 * i), panelLine, 2)
-	field("DISTANCE", _fixed(t.d / float(1000), 2) + " KM", 409, 141)
+	field("ROUTE" if planned else "DISTANCE", _fixed(distance / 1000, 2) + " KM", 409, 141)
 	field("BEARING", str((Lib.jsRound(fmod(((t.angle / float(Lib.rad)) + 360), 360)) % 360)) + "°", 409, 210)
-	field("ETE", ((str(floori((t.d / gs) / 60)) + ":") + str(floori(t.d / gs) % 60).pad_zeros(2) if gs > 1 else "—"), 409, 279)
+	field("ETE", Sim.ete(distance, gs), 409, 279)
 	field("HDG", str(Sim.heading()) + "°", 409, 348)
 	digits(((_fixed(s.x, 0) + " E   ") + _fixed(-s.z, 0)) + " N   /   M", 256, 429, 21, gray)
 	var _rows3: Array = ["−", "+", "NEXT", "NEAR", ("N UP" if s.north else "HDG")]

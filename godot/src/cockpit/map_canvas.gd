@@ -202,7 +202,9 @@ func _paint(tile: Dictionary, surfaces: Array) -> void:
 		g.block(-2048 * scale, -1664 * scale, 4096 * scale, 3328 * scale, "#33495c")
 		g.image(_grids[town.key], -2048 * scale, -1664 * scale, 4096 * scale, 3328 * scale)
 		RenderingServer.canvas_item_set_default_texture_filter(g._batch, RenderingServer.CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS)
-		g.block(2370 * scale - 2, -1390 * scale, 4, 2780 * scale, "#fff2bc")
+		var strip_width := maxf(4.0, Geo.RUNWAY_WIDTH * scale)
+		g.block(Geo.RUNWAY_X * scale - strip_width / 2, -Geo.RUNWAY_LENGTH * scale / 2,
+			strip_width, Geo.RUNWAY_LENGTH * scale, "#fff2bc")
 		if town.coast:
 			g.block(-1664 * scale, 1664 * scale, 1152 * scale, 552 * scale, "#af9170")
 			g.block(-1272 * scale, 2239 * scale, 368 * scale, 46 * scale, "#856f58")

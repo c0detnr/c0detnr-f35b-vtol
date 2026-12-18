@@ -54,11 +54,48 @@ func feet() -> int:
 func heading() -> int:
 	return posmod(Lib.jsRound(s.heading / Lib.rad), 360)
 
+func destinationCount() -> int:
+	return Ford.ships.size() + Geo.airfields.size()
+
+func destination(i: int) -> Dictionary:
+	if i < Ford.ships.size():
+		var ship: Array = Ford.ships[i]
+		return {"id": "ship:" + str(i), "name": Ford.names[i], "x": ship[0], "y": Ford.deck + 24, "z": ship[1]}
+	return Geo.airfields[i - Ford.ships.size()].duplicate()
+
+func setRoute(points: Array[Dictionary]) -> void:
+	s.route = points.duplicate(true)
+	if not points.is_empty():
+		for i: int in destinationCount():
+			if destination(i).id == points.back().id:
+				s.target = i
+				break
+	Lib.callIf(Game, &"invalidateDisplay")
+
+func routeDistance(points: Array[Dictionary], x: float, z: float) -> float:
+	var distance := 0.0
+	for point: Dictionary in points:
+		distance += Lib.hypot(point.x - x, point.z - z)
+		x = point.x
+		z = point.z
+	return distance
+
+func ete(distance: float, speed: float) -> String:
+	if speed <= 1:
+		return "—"
+	var seconds := floori(distance / speed)
+	return "%d:%02d" % [floori(seconds / 60.0), seconds % 60]
+
 func target(i: int = -1) -> Dictionary:
-	var ship: Array = Ford.ships[s.target if i < 0 else i]
-	var dx: float = ship[0] - s.x
-	var dz: float = ship[1] - s.z
-	return {"dx": dx, "dz": dz, "d": Lib.hypot(dx, dz), "angle": atan2(dx, -dz)}
+	var point: Dictionary
+	if i < 0 and not s.route.is_empty():
+		point = s.route[0].duplicate()
+	else:
+		point = destination(s.target if i < 0 else i)
+	var dx: float = point.x - s.x
+	var dz: float = point.z - s.z
+	point.merge({"dx": dx, "dz": dz, "d": Lib.hypot(dx, dz), "angle": atan2(dx, -dz)})
+	return point
 
 func surface(x: float, z: float) -> int:
 	return Ford.surface(x, z)
@@ -550,9 +587,17 @@ func action(k: String) -> void:
 		Lib.callIf(Game, &"invalidateDisplay")
 		s.pages[i] = j
 		return
+	if k.begins_with("city/"):
+		for i: int in Geo.airfields.size():
+			if Geo.airfields[i].id == k:
+				s.route.clear()
+				s.target = Ford.ships.size() + i
+				break
+		return
 	if k.begins_with("ship:"):
 		var id: String = k.substr(5)
 		if id.is_valid_int() and id.to_int() >= 0 and id.to_int() < Ford.ships.size():
+			s.route.clear()
 			s.target = id.to_int()
 		return
 	if k.begins_with("adj:"):
@@ -638,11 +683,13 @@ func action(k: String) -> void:
 			s.hover = false
 			s.holdAlt = s.y
 		"target", "prev":
-			s.target = (s.target + (4 if k == "prev" else 1)) % 5
-			say("NAV  /  " + names[s.target])
+			s.route.clear()
+			s.target = posmod(s.target + (-1 if k == "prev" else 1), destinationCount())
+			say("NAV  /  " + target().name)
 		"near":
+			s.route.clear()
 			var best: float = INF
-			for i: int in Ford.ships.size():
+			for i: int in destinationCount():
 				var d: float = target(i).d
 				if d < best:
 					s.target = i
@@ -782,6 +829,12 @@ func attitude() -> void:
 		s.heading = -atan2(wy - xz, 1 - (yy + zz))
 		s.bank = 0
 
+func windAt(out: State.Vec64, x: float, y: float, z: float, t: float) -> void:
+	var scale: float = float(s.windOn) * Lib.clamp01((y - deck) / 44)
+	out.setComponents(2.6 + 1.8 * sin(t * .38 + z * .004),
+		.54 * sin(t * .93 + x * .018) + .19 * sin(t * 4.12 + z * .054) + .08 * sin(t * 7.2),
+		1.35 * cos(t * .302)).multiplyScalar(scale)
+
 func simulate(dt: float) -> void:
 	if s.crash:
 		return
@@ -807,10 +860,7 @@ func simulate(dt: float) -> void:
 	var t: float = s.time
 	var vel: State.Vec64 = s.velocity64
 	var q: State.Quat64 = s.orientation64
-	var windScale: float = float(s.windOn) * Lib.clamp01((s.y - deck) / 44)
-	s.wind64.setComponents(2.6 + 1.8 * sin(t * .38 + s.z * .004),
-		.54 * sin(t * .93 + s.x * .018) + .19 * sin(t * 4.12 + s.z * .054) + .08 * sin(t * 7.2),
-		1.35 * cos(t * .302)).multiplyScalar(windScale)
+	windAt(s.wind64, s.x, s.y, s.z, t)
 	rel.copy(vel).sub(s.wind64)
 	s.v = rel.length()
 	s.mach = s.v / sqrt(1.4 * 287.05 * (288.15 - .0065 * clampf(s.y, 0, 11000)))
@@ -954,6 +1004,9 @@ func simulate(dt: float) -> void:
 	s.drift = vel.dot(rightAxis)
 	s.x += vel.x * dt
 	s.z += vel.z * dt
+	if s.route.size() > 1 and Lib.hypot(s.route[0].x - s.x, s.route[0].z - s.z) < 250:
+		s.route.pop_front()
+		say("NAV  /  " + s.route[0].name)
 	var i: int = surface(s.x, s.z)
 	var groundV5: Dictionary = contact(s.x, s.z, s.y) if i < 0 else {}
 	s.floor = groundV5.y if i < 0 else deck

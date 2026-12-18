@@ -5,6 +5,7 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabl
 uniform float size = 1.;
 uniform float least = 3.; // smallest diameter in pixels
 uniform float day = .22;
+uniform bool signal_lamp = false;
 varying flat vec4 light;
 
 void vertex() {
@@ -23,5 +24,11 @@ void fragment() {
 	float halo = max(0., 1. - r);
 	// A small coloured core with a hot centre, and a halo that fades to nothing.
 	float core = smoothstep(.2, .07, r);
-	ALBEDO = (light.rgb * (halo * halo * halo * .42 + core * 1.5) + vec3(smoothstep(.1, 0., r) * .9)) * light.a;
+	if (signal_lamp) {
+		// Approach lights must keep their red or white signal even at the centre.
+		core = 1. - smoothstep(.19, .37, r);
+		ALBEDO = light.rgb * (halo * halo * .65 + core * 2.) * light.a;
+	} else {
+		ALBEDO = (light.rgb * (halo * halo * halo * .42 + core * 1.5) + vec3(smoothstep(.1, 0., r) * .9)) * light.a;
+	}
 }

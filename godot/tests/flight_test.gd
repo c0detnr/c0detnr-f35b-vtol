@@ -29,6 +29,7 @@ func run() -> void:
 	testSettingsAndPerf()
 	testWeatherConfig()
 	testStarts()
+	testAirfields()
 	testControls()
 	testSystems()
 	testTransition()
@@ -164,7 +165,12 @@ func testStarts() -> void:
 	var speed: RegEx = RegEx.create_from_string("(\\d+) kt")
 	var course: RegEx = RegEx.create_from_string("heading (\\d+)")
 	for f: Dictionary in flight.flightStarts:
+		sim.s.floodLevel = 0.8
+		var panel: float = sim.s.panelLevel
 		launch({"start": f.id})
+		check(s.floodLevel == 0.0 and s.panelLevel == panel, "new flight lighting " + f.id)
+		sim.adjust("floodLevel", 1)
+		check(s.floodLevel > 0 and s.panelLevel == panel, "independent Flood control " + f.id)
 		check(unassisted() and not f.situation.is_empty() and not f.position.is_empty() and not f.task.is_empty(), "briefing " + f.id)
 		var kind: String = "COLD START" if s.ground else ("HOVER" if s.vtol else "AIR")
 		check(kind == f.kind and flight.flightPlan() == f, "plan " + f.id)
@@ -235,6 +241,34 @@ func rotation(assist: bool, deg: float, key: String, stick: bool) -> Quaternion:
 	sim.keys = {key: stick}
 	fly(.4)
 	return before * s.orientation
+
+func testAirfields() -> void:
+	launch({"start": "runway", "time": "NIGHT"})
+	var geo := root.get_node("Geo")
+	sim.action("prev")
+	var east: Dictionary = sim.target()
+	check(east.id == "city/1/0" and east.d > 32000, "distant field beyond NAV range")
+	sim.action("target")
+	check(sim.target().id == "ship:0", "cycle back to Ford")
+	s.z -= 500.0
+	sim.action("near")
+	check(sim.target().id == "city/0/0", "nearest destination on final approach")
+	for field: Dictionary in geo.airfields:
+		sim.action(field.id)
+		check(sim.target().id == field.id, "NAV selection " + field.name)
+		for signum: int in [-1, 1]:
+			for axis: Vector2 in [Vector2.RIGHT, Vector2.DOWN]:
+				var half_size: float = (geo.RUNWAY_WIDTH if axis.x else geo.RUNWAY_LENGTH) / 2.0
+				for margin: float in [-0.5, 0.5]:
+					var delta := axis * signum * (half_size + margin)
+					var hit: Dictionary = geo.contact(field.x + delta.x, field.z + delta.y)
+					var runway: bool = hit.get("landable", false) and hit.name == field.name + " RWY" and is_equal_approx(hit.y, field.y)
+					check(runway == (margin < 0), "runway boundary " + field.name + str(delta))
+		s.x = field.x
+		s.z = field.z
+		check(sim.target().d == 0.0 and geo.contact(s.x, s.z).landable, "NAV runway centre")
+	sim.action("ship:2")
+	check(sim.target().id == "ship:2", "ship marker after airfield selection")
 
 func testControls() -> void:
 	launch({})

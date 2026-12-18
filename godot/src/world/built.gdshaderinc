@@ -156,6 +156,21 @@ void fragment() {
 	} else if (k == 8.) {
 		float w = foot.x;
 		float marks = max(stripe(aq.x - 35., .6, w) * step(aq.y, 1370.), stripe(p.x, .5, w) * step(.47, fract(aq.y / 60.)));
+		// Read 36 from the south and 18 from the north. Rotate both axes at the far end.
+		if (abs(aq.y - 1220.) < 26. && aq.x < 18.) {
+			vec2 q = vec2(p.x * sign(p.y), aq.y - 1220.);
+			float x = abs(q.x) - 8.;
+			float bars = box_mark(vec2(x, abs(q.y) - 16.), vec2(6., 2.));
+			bars = max(bars, box_mark(vec2(x, q.y), vec2(6., 2.)));
+			if (q.x < 0.) {
+				marks = p.y > 0. ? max(bars, box_mark(vec2(x + 4., q.y), vec2(2., 18.)))
+					: box_mark(vec2(x, q.y), vec2(2., 18.));
+			} else {
+				float sides = box_mark(vec2(abs(x) - 4., q.y), vec2(2., 16.));
+				if (p.y > 0. && x > 0. && q.y < 0.) sides = 0.;
+				marks = max(bars, sides);
+			}
+		}
 		if (aq.y > 1280. && aq.y < 1340. && aq.x < 30.) marks = step(.4, fract(aq.x / 5.));
 		if (aq.y > 985. && aq.y < 1030.) marks = max(marks, box_mark(vec2(aq.x - 10., 0.), vec2(3.5, 1.)));
 		// Tyre marks darken both touchdown zones.

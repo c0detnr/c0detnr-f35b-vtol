@@ -5,6 +5,7 @@ const Rig = preload("environment.gd")
 const Clouds = preload("clouds.gd")
 const Traffic = preload("traffic.gd")
 const Vapour = preload("vapour.gd")
+const Fx = preload("res://src/fx/fx.gd")
 const LAND: int = 0
 const BUILT: int = 1
 const uploadBytes: int = 240000
@@ -67,6 +68,8 @@ var _warm: Array[RID] = []
 var _warmFrames: int = 0
 var _snowAmount: float = 0.0
 var _markers: Dictionary = {}
+var _papi: MultiMeshInstance3D
+var _papiWhite := -1
 
 func setup() -> void:
 	if &"world" in Game:
@@ -94,6 +97,14 @@ func setup() -> void:
 		add_child(node)
 	_ocean()
 	_snowfall()
+	# Only one runway end can be in the approach sector at a time.
+	var lamps := Fx.quads(0)
+	lamps.use_colors = true
+	lamps.instance_count = 4
+	for i: int in 4:
+		lamps.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(-9 * i, 0, 0)))
+	_papi = Fx.cloud(self, lamps, Fx.material("res://src/fx/glare.gdshader",
+		{&"size": 4.0, &"least": 8.0, &"day": 1.0, &"signal_lamp": true}, 10), 32)
 	Frame.shifted.connect(_shifted)
 
 func _exit_tree() -> void:
@@ -506,6 +517,32 @@ func _wash() -> void:
 	for k: int in [LAND, 4]:
 		_materials[k].set_shader_parameter(&"wash", wash)
 
+func _approachLights(eye: Vector3) -> void:
+	_papi.visible = false
+	for field: Dictionary in Geo.airfields:
+		if not patches.has(field.id):
+			continue
+		var center := Frame.at(field.x, field.y + 0.8, field.z)
+		var offset := eye - center
+		var along := absf(offset.z) - (Geo.RUNWAY_LENGTH / 2 - 300)
+		if along <= 0 or along > minf(environment.reach, 8000) or absf(offset.x) > along * 0.2 + Geo.RUNWAY_WIDTH / 2:
+			continue
+		var angle := rad_to_deg(atan2(offset.y, along))
+		if angle < 0 or angle > 10:
+			continue
+		var side := signf(offset.z)
+		_papi.position = center + Vector3(-side * (Geo.RUNWAY_WIDTH / 2 + 15), 0, side * (Geo.RUNWAY_LENGTH / 2 - 300))
+		_papi.rotation.y = PI if side < 0 else 0.0
+		# The two inner lamps show red on the three-degree glide path.
+		var white := clampi(floori((angle - 2.5) * 3) + 1, 0, 4)
+		if white != _papiWhite:
+			_papiWhite = white
+			for i: int in 4:
+				var red := i < 4 - white
+				_papi.multimesh.set_instance_color(i, Color(1, 0.01, 0.0) if red else Color(1, 0.98, 0.91))
+		_papi.visible = true
+		return
+
 func update(dt: float) -> void:
 	var s: FlightState = Sim.s
 	var camera: Camera3D = get_viewport().get_camera_3d()
@@ -519,6 +556,7 @@ func update(dt: float) -> void:
 			_endPreview()
 	var sight: float = minf(255000, (28000 if s.quality == 0 else 46000) + maxf(0, s.y) * 10)
 	environment.reach = sight / (1 + Weather.wet * 3.7)
+	_approachLights(eye)
 	# Entire districts beyond the fog contribute no visible detail in rain.
 	for id: String in patches:
 		var patch: Patch = patches[id]

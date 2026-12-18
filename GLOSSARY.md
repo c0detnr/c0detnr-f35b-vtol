@@ -21,5 +21,28 @@ Pilotun yeni uçuştan önce seçtiği, uçuş sırasında sistem arızalarını
 _Kaçın_: arıza şiddeti, zorluk
 
 **Kayıtlı uçuş**:
-Oyuncunun tarayıcıyı kapattıktan sonra da kaldığı yerden sürdürebildiği tek uçuştur. Kaza olunca silinir.
+Oyuncunun oyunu kapattıktan sonra kaldığı yerden sürdürebildiği tek uçuştur. Uçağın durumunu, etkin **görev** bilgisini ve dünyadaki kalıcı değişiklikleri kapsar. Kaza olunca silinir.
 _Kaçın_: save slot, kayıt listesi
+
+## Görev uçuşları
+
+**Görev**:
+Pilotun belirli bir amacı gerçekleştirmek için çıktığı, kalkıştan dönüşe kadar birden fazla aşamayı kapsayan uçuştur. Tek bir görev farklı şehirlerdeki hedefleri içerebilir.
+
+**Dönüş üssü**:
+Pilotun **görev** sonunda inmeyi planladığı üstür. Kalkış üssünden farklı olabilir.
+
+**Alternatif meydan**:
+Pilotun planlanan **dönüş üssü** kullanılamazsa inmek üzere önceden seçtiği meydandır.
+
+**Rota noktası**:
+Pilotun uçuş güzergâhında belirlediği, dünya haritası ve kokpit navigasyon ekranında aynı konumu gösteren noktadır.
+
+**Kısmi başarı**:
+Pilotun **görev** hedeflerini tamamladığı hâlde dönüşte uçağı kaybetmesi gibi, uçuşun yalnızca bazı başarı koşullarının karşılandığı sonuçtur.
+
+**İniş raporu**:
+Pilotun yere temas anındaki performansını değerlendiren özettir.
+
+**Görev raporu**:
+Hedeflerin durumunu, uçağın akıbetini ve uçuş verilerini birlikte gösteren değerlendirmedir. İniş gerçekleştiğinde **iniş raporu** da bu değerlendirmenin parçasıdır.

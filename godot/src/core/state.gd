@@ -1,7 +1,7 @@
 class_name FlightState
 extends RefCounted
 
-const DEFAULT_KEYS: Array[String] = ["instruments", "body", "windOn", "assist", "level", "damper", "takeoff", "parkAuto", "labels", "freeFuel", "lookFollow", "motion", "speedFov", "vol", "volume", "voices", "invert", "sensitivity", "fov", "autoQuality", "quality", "hudBright", "hudSize", "hudAuto", "brightness", "lightMode", "panelLevel", "floodLevel", "guide"]
+const DEFAULT_KEYS: Array[String] = ["instruments", "body", "windOn", "assist", "level", "damper", "takeoff", "parkAuto", "labels", "freeFuel", "lookFollow", "motion", "speedFov", "vol", "volume", "voices", "invert", "sensitivity", "fov", "autoQuality", "quality", "hudBright", "hudSize", "hudAuto", "brightness", "lightMode", "panelLevel", "guide"]
 
 var instruments: int = 0
 var body: bool = true
@@ -30,7 +30,7 @@ var hudAuto: bool = true
 var brightness: float = 1
 var lightMode: int = 1
 var panelLevel: float = 0.8
-var floodLevel: float = 0.66
+var floodLevel: float = 0.0
 var guide: bool = false
 var timerStart: Variant = null
 var elapsed: float = 0
@@ -121,6 +121,7 @@ var north: bool = true
 var range: float = 4
 var pages: Array = [1, 0, 2]
 var target: int = 0
+var route: Array[Dictionary] = []
 var trim: float = 0
 var thrust: float = 0
 var stickX: float = 0

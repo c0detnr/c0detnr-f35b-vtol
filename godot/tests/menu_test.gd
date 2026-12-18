@@ -37,10 +37,14 @@ func run() -> void:
 	menu.setup()
 	reload()
 	for step: Callable in [testMain, testNewFlight, testSettings, testDamaged, testRegister, testChoices, testPause, testConditions,
-			testHelp, testCrash, testKept, testMouse, testGamepad, testResize]:
+			testHelp, testCrash, testKept, testMouse, testGamepad, testResize, testMap]:
 		await step.call()
 		await process_frame
 	menu.free()
+	var playbacks: Array[WeakRef] = root.get_node("Sound").stopPlayback()
+	var deadline := Time.get_ticks_msec() + 1000
+	while Time.get_ticks_msec() < deadline and playbacks.any(func(ref: WeakRef) -> bool: return ref.get_ref() != null):
+		await process_frame
 	cfg.settings.clear()
 	DirAccess.remove_absolute(stored)
 	if FileAccess.file_exists(spare):
@@ -124,7 +128,7 @@ func launch(start: String) -> void:
 
 func testMain() -> void:
 	check(menu.open and menu.covers, "the game opens on the menu")
-	same(names(), ["New Flight", "Settings", "About", "Quit"], "only the entries that work")
+	same(names(), ["New Flight", "World Map", "Settings", "About", "Quit"], "only the entries that work")
 	for code: String in ["KeyK", "KeyB", "KeyO", "KeyW", "KeyC", "F1", "Escape", "KeyR"]:
 		press(code)
 	fly(3)
@@ -203,7 +207,7 @@ func testRegister() -> void:
 	check("Resume Flight" not in names(), "an unavailable entry is hidden")
 	seen.saved = true
 	menu.open_menu()
-	same(names(), ["New Flight", "Resume Flight", "Settings", "About", "Quit"], "a later module brings an entry to life")
+	same(names(), ["New Flight", "Resume Flight", "World Map", "Settings", "About", "Quit"], "a later module brings an entry to life")
 	opening("Resume Flight")
 	check(seen.resumed, "its own action runs")
 	menu.register("resume", before)
@@ -258,7 +262,7 @@ func testPause() -> void:
 	press("Escape")
 	fly(.1)
 	check(menu.open and sim.pause and not menu.covers, "Escape pauses")
-	same(names(), ["Resume", "Restart Flight", "Conditions", "Settings", "Controls", "Main Menu", "Quit"], "the pause menu")
+	same(names(), ["Resume", "World Map", "Restart Flight", "Conditions", "Settings", "Controls", "Main Menu", "Quit"], "the pause menu")
 	check("1,870" not in everyText(menu.pane) and "Altitude" in everyText(menu.pane), "the state of the flight is beside it")
 	var t: float = sim.s.time
 	press("KeyG")
@@ -360,7 +364,7 @@ func clickAt(at: Vector2, twice: bool = false) -> void:
 
 func testMouse() -> void:
 	reload()
-	clickAt(menu.stops(menu.rail)[1].get_global_rect().get_center())
+	clickAt(menu.stops(menu.rail)[2].get_global_rect().get_center())
 	same(menu.current, "settings", "a click opens an entry")
 	var before: bool = sim.s.invert
 	var invert: Control = menu.find("set-invert")
@@ -379,6 +383,78 @@ func testMouse() -> void:
 	clickAt(starts.global_position + starts.cards[4].get_center(), true)
 	check(not menu.open and flight.flight.start == "road", "a double click flies it")
 
+func testMap() -> void:
+	reload()
+	var mouse: bool = sim.s.mouse
+	opening("World Map")
+	var chart: Control = menu.find("WorldMap")
+	var limit := Time.get_ticks_msec() + 15000
+	while not chart.texture and Time.get_ticks_msec() < limit:
+		await process_frame
+	check(chart.texture != null, "terrain loaded")
+	var anchor := Vector2(350, 240)
+	var world: Vector2 = chart.world(anchor)
+	chart.zoom(anchor, 0.8)
+	check(world.distance_to(chart.world(anchor)) < 0.1, "zoom anchors on pointer")
+	chart.fit()
+	var east: Dictionary = root.get_node("Geo").airfields[1]
+	await process_frame
+	clickAt((chart.project(chart.positionOf(east)) + Vector2(32, 0)) * chart.unit)
+	same(chart.selected.id, east.id, "select an airport outside cockpit range")
+	await process_frame
+	clickAt(chart.buttons.route.get_center() * chart.unit)
+	clickAt(chart.project(Vector2(14000, -18000)) * chart.unit)
+	clickAt(chart.project(Vector2(24000, -23000)) * chart.unit)
+	same(chart.points.size(), 3, "insert two waypoints before the runway")
+	if chart.points.size() != 3:
+		return
+	var drag := InputEventMouseButton.new()
+	drag.button_index = MOUSE_BUTTON_LEFT
+	drag.pressed = true
+	drag.position = chart.project(chart.positionOf(chart.points[0])) * chart.unit
+	chart._gui_input(drag)
+	var motion := InputEventMouseMotion.new()
+	motion.position = chart.project(Vector2(18000, -20000)) * chart.unit
+	chart._gui_input(motion)
+	drag.position = motion.position
+	drag.pressed = false
+	chart._gui_input(drag)
+	check(absf(chart.points[0].x - 18000) < 0.1, "move a waypoint")
+	drag.button_index = MOUSE_BUTTON_RIGHT
+	drag.position = chart.project(chart.positionOf(chart.points[1])) * chart.unit
+	drag.pressed = true
+	chart._gui_input(drag)
+	same(chart.points.size(), 2, "delete a waypoint")
+	if "--capture" in OS.get_cmdline_user_args():
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("user://chart.png")
+	chart.activate("wind")
+	await process_frame
+	check(chart.showWind, "wind layer toggles")
+	if "--capture" in OS.get_cmdline_user_args():
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("user://wind.png")
+	press("Enter")
+	same(menu.current, "new", "carry route into flight setup")
+	press("Enter")
+	check(sim.s.route.size() == 2 and sim.target().name == "WP 01", "active leg on NAV")
+	var remaining: float = sim.routeDistance(sim.s.route, sim.s.x, sim.s.z)
+	check(remaining > sim.target().d, "remaining distance includes final leg")
+	sim.s.mouse = true
+	press("Escape")
+	fly(0.1)
+	opening("World Map")
+	chart = menu.find("WorldMap")
+	chart.activate("clear")
+	press("Escape")
+	same(sim.s.route.size(), 2, "abandon edits without altering NAV")
+	opening("World Map")
+	chart = menu.find("WorldMap")
+	chart.removePoint(0)
+	press("Enter")
+	check(not menu.open and sim.target().id == east.id and sim.s.mouse, "resume to selected runway without changing input mode")
+	sim.s.mouse = mouse
+
 func testGamepad() -> void:
 	reload()
 	var tap: Callable = func(button: JoyButton) -> void:
@@ -392,6 +468,8 @@ func testGamepad() -> void:
 		event.axis = JOY_AXIS_LEFT_Y
 		event.axis_value = amount
 		root.push_input(event)
+	tap.call(JOY_BUTTON_DPAD_DOWN)
+	same(focused(), "World Map", "the pad reaches the chart")
 	tap.call(JOY_BUTTON_DPAD_DOWN)
 	same(focused(), "Settings", "the pad moves down")
 	tilt.call(.9)

@@ -454,7 +454,7 @@ func flightOverlay() -> void:
 		mark.call(0, -8, 4, -3)
 		c.restore()
 	var distance: String = (str(Lib.jsRound(nav.d)) + " M" if nav.d < 1000 else _fixed(nav.d / float(1000), 1) + " KM")
-	label.call(Ford.names[s.target].to_upper(), -128, 102, 15, "left")
+	label.call(nav.name.to_upper(), -128, 102, 15, "left")
 	label.call(str(pad.call((Lib.jsRound(nav.angle / float(Lib.rad)) + 360) % 360)) + "°", 0, 102, 15)
 	label.call(distance, 128, 102, 15, "right")
 	c.restore()

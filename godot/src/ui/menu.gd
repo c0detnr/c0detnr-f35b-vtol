@@ -9,10 +9,11 @@ signal quitRequested
 const T = preload("res://src/ui/menu_theme.gd")
 const Parts = preload("res://src/ui/menu_control.gd")
 const FlightPage = preload("res://src/ui/menu_flight.gd")
+const WorldMap = preload("res://src/ui/world_map.gd")
 
 const lists: Dictionary = {
-	"main": ["new", "resume", "tutorial", "settings", "about", "quit"],
-	"pause": ["continue", "restart", "conditions", "settings", "controls", "leave", "quit"],
+	"main": ["new", "resume", "map", "tutorial", "settings", "about", "quit"],
+	"pause": ["continue", "map", "restart", "conditions", "settings", "controls", "leave", "quit"],
 	"crash": ["restart", "new", "leave"],
 }
 const buttons: Dictionary = {
@@ -36,6 +37,8 @@ var body: ScrollContainer
 var actions: Control
 var deck: Texture2D
 var draft: Dictionary = {}
+var planned: Array[Dictionary] = []
+var fromFlightPage := false
 var open: bool = false
 var current: String = ""
 var mode: String = "main"
@@ -43,7 +46,7 @@ var helpOnly: bool = false
 # The photograph hides the world, so there is nothing to draw.
 var covers: bool:
 	get:
-		return open and mode == "main"
+		return open and (mode == "main" or current == "map")
 var held: String = ""
 var heldFor: float = 0
 
@@ -65,6 +68,7 @@ func register(id: String, entry: Dictionary) -> void:
 		render()
 
 func registerAll() -> void:
+	register("map", {"label": "World Map", "note": "Airfields and route planning", "open": mapScreen})
 	var plan: Callable = func() -> String: return Flight.flightPlan().name + ", " + Flight.flightPlan().kind.to_lower()
 	register("new", {"label": "New Flight", "note": "Start, aircraft, assists", "open": func() -> void: draft = Cfg.flightDraft(); flightScreen()})
 	register("resume", {"label": "Resume Flight", "note": plan, "available": func() -> bool: return Sim.s.time > 0 and not Sim.s.crash, "open": close})
@@ -160,6 +164,36 @@ func launch() -> void:
 	var config: Dictionary = draft
 	close()
 	Flight.startFlight(config)
+	if not planned.is_empty():
+		Sim.setRoute(planned)
+		planned.clear()
+
+func mapScreen() -> void:
+	clear(pane)
+	body = null
+	rail.visible = false
+	pane.visible = true
+	place(pane, Vector2.ZERO, root.size)
+	pane.accessibility_name = "World Map"
+	var live := mode == "pause"
+	var chart := WorldMap.new()
+	chart.name = "WorldMap"
+	pane.add_child(chart)
+	chart.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	chart.setup(live, draft if fromFlightPage else Cfg.flightDraft(), planned)
+	chart.cancelled.connect(back)
+	chart.applied.connect(func(points: Array[Dictionary]) -> void:
+		if live:
+			Sim.setRoute(points)
+			close()
+		else:
+			planned = points.duplicate(true)
+			if not fromFlightPage:
+				draft = Cfg.flightDraft()
+			fromFlightPage = false
+			current = "new"
+			flightScreen())
+	chart.grab_focus()
 
 func flightScreen() -> void:
 	var field: Callable = func(key: String, label: String, kind: Variant, more: Dictionary = {}) -> Control:
@@ -185,7 +219,12 @@ func flightScreen() -> void:
 	assists[-1].ruled = false
 	var go: Control = Parts.Action.new("Start Flight")
 	go.pressed.connect(launch)
-	screen("New Flight", FlightPage.new(draft, launch, [Parts.Group.new("Aircraft", aircraft), Parts.Group.new("Assists", assists)])).add_child(go)
+	var map := Parts.Action.new("World Map" if planned.is_empty() else "Route  /  " + planned.back().name, "NAV")
+	map.pressed.connect(func() -> void:
+		fromFlightPage = true
+		enter("map"))
+	screen("New Flight", FlightPage.new(draft, launch, [Parts.Group.new("Aircraft", aircraft), Parts.Group.new("Assists", assists)])).add_child(map)
+	actions.add_child(go)
 	arrange()
 
 func stops(part: Node) -> Array[Control]:
@@ -201,7 +240,7 @@ func find(id: String) -> Control:
 	return root.find_child(id, true, false)
 
 func wide() -> bool:
-	return pane.visible and current in ["new", "controls"]
+	return pane.visible and current in ["new", "controls", "map"]
 
 func render() -> void:
 	clear(rail)
@@ -347,6 +386,7 @@ func arrange() -> void:
 		list[i].flow()
 		right -= list[i].size.x
 		list[i].position = Vector2(pad if i == 0 else right, T.rem + 1 if current == "new" else 1.5 * T.rem).round()
+		right -= T.rem
 
 # Beside the entries: nothing in the main menu, the state of the flight otherwise.
 func rest() -> void:
@@ -377,6 +417,11 @@ func rest() -> void:
 	pane.queue_redraw()
 
 func back() -> void:
+	if current == "map" and fromFlightPage:
+		fromFlightPage = false
+		current = "new"
+		flightScreen()
+		return
 	if helpOnly:
 		close()
 		return
@@ -425,6 +470,12 @@ func _process(delta: float) -> void:
 		key(held, true)
 
 func key(code: String, echo: bool = false, shift: bool = false) -> void:
+	if current == "map":
+		if code == "Escape" and not echo:
+			back()
+		elif code != "Escape":
+			pane.get_child(0).steer(code, echo)
+		return
 	if not T.keyboard:
 		T.keyboard = true
 		var shown: Control = get_viewport().gui_get_focus_owner()
@@ -550,6 +601,10 @@ func sync() -> void:
 # The same page at the new size, with the same control in focus.
 func relayout() -> void:
 	if not open:
+		return
+	if current == "map":
+		fit()
+		place(pane, Vector2.ZERO, root.size)
 		return
 	var at: Control = get_viewport().gui_get_focus_owner()
 	var order: int = stops(root).find(at)

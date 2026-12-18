@@ -34,7 +34,11 @@ func run() -> void:
 	await setup()
 	for role: String in main.roles:
 		check(is_instance_valid(game.get(role)), "main scene loads " + role)
-	check(Keys.keyTable == golden.keyTable, "complete browser key table")
+	var keys: Array = golden.keyTable.duplicate(true)
+	for key: Dictionary in keys:
+		if key.label == "N":
+			key.description = "Next NAV destination"
+	check(Keys.keyTable == keys, "browser key table with V10 navigation")
 	for row: Dictionary in golden.keyRuns:
 		key_case(row)
 	for i: int in golden.starts.size():
@@ -59,6 +63,7 @@ func run() -> void:
 		game.render3d(.016)
 		check(game.camera.global_transform.is_finite(), "finite view %d" % int(row.id))
 	touch_cases()
+	planned_nav()
 	checklist_brake()
 	gesture_cases()
 	radio_cases()
@@ -266,9 +271,21 @@ func find_hit(k: String, near: Vector2, reach: int = 4) -> Vector2:
 				return p
 	return Vector2.INF
 
+# V10 adds two airfields after the ships. Road starts closer to Körfez than Bora.
+func controlState(row: Dictionary) -> Dictionary:
+	var expected: Dictionary = row.state.duplicate()
+	match row.k:
+		"near": expected.target = 5
+		"prev": expected.target = 6
+		"floodLevel": expected.floodLevel = 0.1
+	return expected
+
 func touch_cases() -> void:
 	var cabin: Node3D = game.cockpit
-	for row: Dictionary in golden.mfd:
+	var cases: Array = golden.mfd.duplicate()
+	cases.append({"page": 1, "panel": 0, "listing": false, "variant": "airfield",
+		"k": "city/1/0", "at": [177, 199], "state": {"target": 6, "lastPress": "city/1/0"}, "sounds": ["page:touch"]})
+	for row: Dictionary in cases:
 		reset("deck" if row.variant == "checklist" else "road")
 		radio.volume = .7
 		radio.muted = false
@@ -278,6 +295,11 @@ func touch_cases() -> void:
 		var panel: int = int(row.panel)
 		s.pages = [page, page, page]
 		match row.variant:
+			"airfield":
+				var east: Dictionary = root.get_node("Geo").airfields[1]
+				s.x = east.x
+				s.z = east.z + 2000
+				s.range = 4
 			"checklist":
 				s.live = true
 				s.avionics = true
@@ -304,8 +326,33 @@ func touch_cases() -> void:
 		check(at.is_finite(), label)
 		if at.is_finite():
 			click(at)
-			expect(row.state, label)
+			expect(controlState(row), label)
 			expect_sound(row.sounds, label)
+
+func planned_nav() -> void:
+	reset("runway")
+	var geo := root.get_node("Geo")
+	var far: Dictionary = geo.airfield(geo.city(-2, 1))
+	var route: Array[Dictionary] = [
+		{"name": "WP 01", "id": "fix", "x": s.x + 3000, "y": 0.0, "z": s.z - 4000}, far]
+	sim.setRoute(route)
+	tap_key("F3")
+	game.render3d(0.016)
+	game.panel.renderPanels()
+	check(s.pages[1] == 1 and game.panel.hudDestination().name == "WP 01", "F3 displays the active map leg")
+	check(is_equal_approx(sim.target().d, 5000), "active waypoint distance")
+	var distance: float = sim.routeDistance(s.route, s.x, s.z)
+	check(distance > 100000 and sim.ete(distance, 200) != "—", "distant airfield contributes to ETE")
+	s.x = route[0].x
+	s.z = route[0].z
+	s.y = geo.contact(s.x, s.z).y + 1000.0
+	main.advanceClock(0.02)
+	check(not s.crash, "waypoint test above terrain")
+	check(sim.target().id == far.id and s.route.size() == 1, "switch to the distant airfield after passing a fix")
+	game.render3d(0.016)
+	game.panel.renderPanels()
+	game.run("ship:1")
+	check(s.route.is_empty() and sim.target().id == "ship:1", "direct selection overrides the plan")
 
 func checklist_brake() -> void:
 	reset("deck")

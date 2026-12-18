@@ -237,7 +237,7 @@ func click_cases() -> void:
 		game.overlay.draw()
 		check(game.overlay.hovered == k, k + " has hover feedback")
 		click(at, k)
-		expect(row.state, "click on " + k)
+		expect(controlState(row), "click on " + k)
 		expect_sound(row.sounds, "click on " + k)
 		# What moves has arrived where the new state wants it.
 		s.time += 2
@@ -273,6 +273,8 @@ func covers() -> void:
 func wheel_cases() -> void:
 	for k: String in ["mapScale", "lightMode", "panelLevel", "floodLevel", "hudBright", "brightness", "volume", "vectorDial", "flap", "throttle"]:
 		reset("road")
+		# Leave room for three downward wheel steps on the initially dark dial.
+		s.floodLevel = 0.5
 		s.vtol = true
 		s.vectorGoal = 45
 		s.flap = 1

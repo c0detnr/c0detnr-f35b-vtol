@@ -113,6 +113,10 @@ func boot() -> void:
 	applyQuality(options.get("quality", ""))
 	if options.has("view"):
 		Game.viewPreset(clampi(int(options.view), 0, 16))
+	# --orbit=angle,elevation,distance places an outside camera freely, for store screenshots.
+	var orbit: PackedFloat64Array = String(options.get("orbit", "")).split_floats(",")
+	if orbit.size() == 3:
+		Game.setOrbit(orbit[0], orbit[1], orbit[2])
 	if measuring:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 		RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)

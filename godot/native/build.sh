@@ -35,4 +35,5 @@ WRAPPER
 	done
 	platform=(platform=windows use_mingw=yes use_static_cpp=no mingw_prefix="$scratch/zig-$zig_version")
 fi
+# Web: needs emsdk 4.0.11 (Godot 4.7.2 template version) on PATH; ./build.sh platform=web threads=no
 exec "$scratch/venv/bin/scons" -j "${ASTRA_BUILD_JOBS:-6}" api_version=4.7 arch=x86_64 target=template_release optimize=speed lto=full build_profile="$PWD/build_profile.json" "${platform[@]}" "$@"

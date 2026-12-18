@@ -37,3 +37,12 @@ Draft sayfasında dene: oyuna tıkla (ses gelmeli), K → V → P → W ile kalk
 - F2 shows an FPS counter
 
 V7 sayfasının metni ve görselleri git geçmişindedir (`git show HEAD:itch/page.html`).
+
+## V10 (Godot) için farklar
+
+Paket: `cd godot && godot --headless --export-release Web export/web/index.html`, ardından `export/web` içeriğini kökte `index.html` olacak şekilde zip'le → `itch/v10/f35-vtol-v10-web.zip`. Export için 4.7.2 `web_dlink_*` şablonları ve `native/bin/astra.web.wasm32.wasm` gerekir; wasm'ı emsdk **4.0.20** ile `native/` içinde `scons platform=web threads=no api_version=4.7 target=template_release optimize=speed build_profile=build_profile.json` üretir.
+
+- Uploads: `v10/f35-vtol-v10-web.zip`, "played in the browser". SharedArrayBuffer kapalı kalabilir (thread'siz derleme)
+- Cover: `v10/cover.png` (`--start=isles --run=wx:SUNSET --view=6 --after=25 --orbit=5.5,0.1,14 --keys=KeyH`, x 140–1501 kırpılıp 1260×1000), Screenshots: `v10/screenshot-1.jpg` … `screenshot-10.jpg` (masaüstü sürümünden: `--fullscreen -- --start=rift --run=wx:SUNSET --view=5 --quality=high --after=4 --shot=C:/yol/rift.png`)
+- Tags: `threejs` yerine `godot`
+- Tarayıcıda Compatibility (WebGL2) renderer çalışır; ilk yükleme ~75 MB indirir ve sayfa birkaç on saniye donabilir

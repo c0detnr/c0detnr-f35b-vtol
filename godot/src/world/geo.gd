@@ -10,12 +10,24 @@ var _geo: AstraGeo = AstraGeo.new()
 var rivers: AstraLayer
 var roads: AstraLayer
 var airport: Array
+# Existing city strips, in world metres. Keep in sync with Generator::city and Geography::contact.
+const RUNWAY_X := 2370.0
+const RUNWAY_LENGTH := 2780.0
+const RUNWAY_WIDTH := 78.0
+const RUNWAY_Y := 12.6
+var airfields: Array[Dictionary] = []
 
 func _init() -> void:
 	_geo.seed = SEED
 	rivers = _geo.rivers
 	roads = _geo.roads
 	airport = _geo.airport
+	for cell_x: int in [0, 1]:
+		airfields.append(airfield(city(cell_x, 0)))
+
+func airfield(town: Dictionary) -> Dictionary:
+	return {"id": "city/%d/%d" % [town.i, town.j], "name": town.name,
+		"x": town.x + RUNWAY_X, "y": RUNWAY_Y, "z": town.z}
 
 func region(x: float, z: float) -> int:
 	return _geo.region(x, z)

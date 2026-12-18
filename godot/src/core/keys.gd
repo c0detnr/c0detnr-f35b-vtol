@@ -26,7 +26,7 @@ const keyTable: Array[Dictionary] = [
 	{"group": "Systems", "label": "SHIFT + G", "description": "Ground service", "bind": {"Shift+KeyG": "service"}},
 	{"group": "Systems", "label": "SHIFT + C", "description": "Checklist", "bind": {"Shift+KeyC": "checklistPage"}},
 	{"group": "Systems", "label": "F3", "description": "Map", "bind": {"F3": "map"}},
-	{"group": "Systems", "label": "N", "description": "Next ship", "bind": {"KeyN": "target"}},
+	{"group": "Systems", "label": "N", "description": "Next NAV destination", "bind": {"KeyN": "target"}},
 	{"group": "Stores", "label": "T  /  SHIFT + T", "description": "Next  /  previous store", "bind": {"KeyT": "training", "Shift+KeyT": "previousStore"}},
 	{"group": "Stores", "label": "Y", "description": "Activate store", "bind": {"KeyY": "preview"}},
 	{"group": "Stores", "label": "U", "description": "Weapon bay", "bind": {"KeyU": "bay"}},
